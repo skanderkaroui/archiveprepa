@@ -116,48 +116,10 @@
 				// Activate target link.
 					$link.addClass('active');
 
-				// Set max/min height.
-					$main
-						.css('max-height', $main.height() + 'px')
-						.css('min-height', $main.height() + 'px');
-
-				// Remove delay to speed up switching.
-					(function() {
-
-						// Hide all panels.
-							$panels.hide();
-
-						// Show target panel.
-							$panel.show();
-
-						// Set new max/min height.
-							$main
-								.css('max-height', $panel.outerHeight() + 'px')
-								.css('min-height', $panel.outerHeight() + 'px');
-
-						// Reset scroll.
-							$window.scrollTop(0);
-
-							// Remove secondary delay as well.
-								(function() {
-
-								// Activate target panel.
-									$panel.removeClass('inactive');
-
-								// Clear max/min height.
-									$main
-										.css('max-height', '')
-										.css('min-height', '');
-
-								// IE: Refresh.
-									$window.triggerHandler('--refresh');
-
-								// Unlock.
-										locked = false;
-								})();
-
-						})();
-
+					$panels.hide();
+					$panel.removeClass('inactive').show();
+					$window.scrollTop(0);
+					$window.triggerHandler('--refresh');
 			});
 
 	// IE: Fixes.
