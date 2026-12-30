@@ -253,7 +253,7 @@
 			var slug = (function() {
 				try {
 					var path = window.location && window.location.pathname ? window.location.pathname : '';
-					var match = path.match(/([\w-]+)\.html$/i);
+					var match = path.match(/([\w-]+?)(?:\.html)?$/i);
 
 					if (match && match[1])
 						return match[1].toLowerCase();
