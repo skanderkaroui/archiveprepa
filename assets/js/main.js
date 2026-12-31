@@ -203,6 +203,42 @@
 		}
 
 
+	// Keep the link lists usable even before JavaScript runs.
+		$panels.find('label.fa-folder + .resource-list').each(function() {
+			var label = this.previousElementSibling;
+			var folder = document.createElement('details');
+			folder.className = 'course-folder';
+			folder.open = true;
+			var summary = document.createElement('summary');
+			summary.className = 'fa-folder';
+			summary.textContent = label.textContent.trim();
+			label.replaceWith(folder);
+			folder.append(summary, this);
+		});
+
+		$panels.find('details > .resource-list').each(function() {
+			var folder = this.parentElement;
+			var summary = folder.querySelector('summary');
+			var section = $(folder).parent().prevAll('h3').first().text().trim();
+			if (section) folder.dataset.section = section;
+			var key = 'archiveprepa.cours.' + location.pathname + '#' + this.closest('.panel').id + ':' + summary.textContent.trim() + (section ? ' · ' + section : '');
+			var defaultOpen = folder.open;
+			try {
+				var saved = localStorage.getItem(key);
+				if (saved !== null) folder.open = saved === 'open';
+			} catch (err) { /* Storage can be disabled. */ }
+
+			this.addEventListener('click', function(event) {
+				if (event.target === this) summary.click();
+			});
+			folder.addEventListener('toggle', function() {
+				try {
+					if (folder.open === defaultOpen) localStorage.removeItem(key);
+					else localStorage.setItem(key, folder.open ? 'open' : 'closed');
+				} catch (err) { /* Native disclosure still works without storage. */ }
+			});
+		});
+
 	// Page search modal.
 		(function() {
 
