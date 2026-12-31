@@ -915,7 +915,7 @@
 			return;
 
 		// Reuse the subject list so disclosure state and search survive reader switches.
-		var reader, handle, pin, pages, closeReader, origin, hoverTimer;
+		var reader, handle, pin, workspace, closeReader, origin, hoverTimer;
 		var filePattern = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/;
 		function expandShelf(open, pinned) {
 			clearTimeout(hoverTimer);
@@ -929,11 +929,74 @@
 			else (mobile.matches ? pin : handle).trigger('focus');
 		}
 
+		function addPane() {
+			return $('<div class="reader-pane"><div class="pane-bar"><button type="button" class="pane-title"></button><button type="button" class="pane-close">×</button></div><div class="pane-content"></div></div>').appendTo(workspace);
+		}
+
+		function selectPane(pane) {
+			var file = pane.data('file');
+			origin = file.link;
+			workspace.find('.reader-pane').removeClass('selected').find('.pane-title').attr('aria-pressed', 'false');
+			pane.addClass('selected').find('.pane-title').text(file.title).attr('aria-pressed', 'true');
+			pane.find('.pane-close').attr('aria-label', 'Fermer le volet ' + (pane.is(':first-child') ? '1' : '2') + ' : ' + file.title);
+			reader.find('strong').text(workspace.hasClass('split') ? 'Vue partagée' : file.title);
+			$main.find('.reading-current').removeClass('reading-current').removeAttr('aria-current');
+			if (origin) $(origin).addClass('reading-current').attr('aria-current', 'true');
+			var documents = $(origin).closest('.resource-list').find('a[href]').filter(function() { return filePattern.test(this.href); });
+			var position = documents.index(origin);
+			reader.find('.reader-step').each(function(index) {
+				this.hidden = documents.length < 2 || position < 0;
+				this.documentLink = documents[position + (index ? 1 : -1)];
+				this.disabled = !this.documentLink;
+			});
+		}
+
 		function makeReader() {
 			$searchContainers.appendTo($body);
 			reader = $('<section class="reader" aria-label="Lecture"><header><button type="button" aria-label="Quitter la lecture">‹</button><strong></strong></header><div class="reader-pages"></div></section>').appendTo($body);
-			pages = reader.find('.reader-pages');
+			workspace = reader.find('.reader-pages');
 			closeReader = reader.find('button').addClass('reader-back');
+			var split = $('<button type="button" class="reader-split" title="Partager la vue" aria-label="Partager la vue"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="8" height="16" rx="2"/><rect x="14" y="4" width="8" height="16" rx="2"/></svg></button>').appendTo(reader.find('header'));
+			var stacked = window.matchMedia('(max-width: 700px)');
+			function resizePane(percent) {
+				var ratio = Math.max(32, Math.min(68, Math.round(percent)));
+				if (Math.abs(ratio - 50) <= 2) ratio = 50;
+				workspace.css('--share', ratio + '%').find('.pane-divider').attr({ 'aria-valuenow': ratio, 'aria-orientation': stacked.matches ? 'horizontal' : 'vertical' });
+			}
+			stacked.addEventListener('change', function() { resizePane(50); });
+			split.on('click', function() {
+				var file = workspace.find('.reader-pane').data('file');
+				split.prop('hidden', true);
+				workspace.addClass('split');
+				$('<div class="pane-divider" tabindex="0" role="separator" aria-label="Redimensionner les volets" aria-valuemin="32" aria-valuemax="68"></div>').appendTo(workspace);
+				resizePane(50);
+				var other = addPane();
+				readFile(file.id, file.title, file.link, null, other);
+				other.find('.pane-title').trigger('focus');
+			});
+			workspace.on('pointerdown', '.pane-divider', function(e) {
+				this.setPointerCapture(e.originalEvent.pointerId);
+			}).on('pointermove', '.pane-divider', function(e) {
+				if (!this.hasPointerCapture(e.originalEvent.pointerId)) return;
+				var box = workspace[0].getBoundingClientRect();
+				resizePane(100 * (stacked.matches ? (e.clientY - box.top) / box.height : (e.clientX - box.left) / box.width));
+			}).on('dblclick keydown', '.pane-divider', function(e) {
+				var delta = { ArrowLeft: -5, ArrowUp: -5, ArrowRight: 5, ArrowDown: 5 }[e.key];
+				if (e.type === 'keydown' && !delta && e.key !== 'Enter') return;
+				e.preventDefault();
+				resizePane(delta ? Number(this.getAttribute('aria-valuenow')) + delta : 50);
+			}).on('click', '.pane-title', function() {
+				selectPane($(this).closest('.reader-pane'));
+			}).on('click', '.pane-close', function() {
+				$(this).closest('.reader-pane').remove();
+				workspace.removeClass('split').find('.pane-divider').remove();
+				selectPane(workspace.find('.reader-pane'));
+				split.prop('hidden', false).trigger('focus');
+			});
+			$window.on('blur', function() {
+				var pane = $(document.activeElement).closest('.reader-pane');
+				if (workspace.hasClass('split') && pane.length) selectPane(pane);
+			});
 			['Document précédent', 'Document suivant'].forEach(function(label, index) {
 				$('<button type="button" class="reader-step"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>')
 					.attr({ 'aria-label': label, title: label }).appendTo(reader.find('header'))
@@ -989,7 +1052,8 @@
 				clearTimeout(hoverTimer);
 				$body.removeClass('reading shelf-open shelf-pinned shelf-used');
 				$wrapper.prop('inert', false);
-				pages.empty().removeAttr('aria-busy');
+				workspace.empty().removeClass('split');
+				split.prop('hidden', false);
 				$main.find('.reading-current').removeClass('reading-current').removeAttr('aria-current');
 				positionSearch();
 				if (origin && origin.getClientRects().length) {
@@ -1009,17 +1073,13 @@
 			});
 		}
 
-		function readFile(id, title, link, pointerType) {
+		function readFile(id, title, link, pointerType, destination) {
 			if (!reader) makeReader();
 			var first = !$body.hasClass('reading');
-			origin = link;
-			var documents = $(link).closest('.resource-list').find('a[href]').filter(function() { return filePattern.test(this.href); });
-			var position = documents.index(link);
-			reader.find('.reader-step').each(function(index) {
-				this.hidden = documents.length < 2 || position < 0;
-				this.documentLink = documents[position + (index ? 1 : -1)];
-				this.disabled = !this.documentLink;
-			});
+			var pane = destination || (first ? addPane() : workspace.find('.reader-pane.selected'));
+			pane.data('file', { id: id, title: title, link: link });
+			selectPane(pane);
+			var pages = pane.find('.pane-content');
 			var local = window.readerFiles && window.readerFiles.includes(id);
 			var current = pages.children(':not([inert])');
 			var pending = pages.children('[inert]');
@@ -1052,9 +1112,6 @@
 					pages.append(next);
 				}
 			}
-			reader.find('strong').text(title);
-			$main.find('.reading-current').removeClass('reading-current').removeAttr('aria-current');
-			if (link) $(link).addClass('reading-current').attr('aria-current', 'true');
 			if (link && link.closest('.panel.inactive')) location.hash = link.closest('.panel').id;
 			$body.addClass('reading');
 			if (first) positionSearch();
