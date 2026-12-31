@@ -3118,6 +3118,9 @@ details > .resource-list::before {
 .shelf-open .reader-dismiss { display: block; position: fixed; inset: 48px 0 0; width: 100%; height: auto; z-index: 3; }
 .shelf-pinned .reader-dismiss { display: none; }
 .shelf-pinned .reader-pages { margin-left: calc(var(--shelf-left) + var(--shelf-width) + 12px); }
+@media (min-width: 981px) {
+	.reading:not(.shelf-pinned) .reader-pages:has(iframe[data-latex]:not([inert])) { margin-left: calc(var(--shelf-left) + 60px); }
+}
 .shelf-open .reader-handle { visibility: hidden; }
 .reading #footer { display: none; }
 .reading .subject-nav { display: flex; align-items: center; flex: none; width: 100%; padding: 8px 0; }

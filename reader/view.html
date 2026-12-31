@@ -28,10 +28,19 @@ body{margin:0;background:#202124;color:white;font:14px system-ui}#pages{position
 footer a { position:relative; border-radius:9px }
 footer a::before { content:attr(aria-label); position:absolute; bottom:calc(100% + 6px); background:#161718; color:white; padding:6px 10px; border-radius:7px; font-size:13px; visibility:hidden; pointer-events:none }
 footer a:focus-visible::before, footer a.hovered::before { visibility:visible }
+footer { gap:clamp(2px, 2vw, 12px) }
+#format { font-size:14px; font-weight:500; min-width:58px; border-radius:8px }
+#format:disabled { opacity:.55; cursor:wait }
+#message { position:fixed; bottom:52px; left:50%; transform:translateX(-50%); background:#202124; padding:6px 12px; border-radius:8px; pointer-events:none; width:max-content; max-width:80% }
+#message:empty { display:none }
+@media(max-width:270px){footer button,footer a,#format{min-width:0;padding:0 5px}footer{font-size:12px}}
 </style>
 <div id="pages" tabindex="0"><div class="pdfViewer"></div></div><p id="status">Chargement…</p>
+<main id="latex" tabindex="0" aria-label="Transcription LaTeX" hidden></main>
+<div id="message" role="status"></div>
 <footer>
   <button aria-label="Réduire">−</button><output></output><button aria-label="Agrandir">+</button>
+  <button id="format" disabled>LaTeX</button>
   <a download aria-label="Télécharger"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></a>
 </footer>
 <script type="module">
@@ -48,12 +57,79 @@ try {
   const viewer=new PDFViewer({container:document.querySelector('#pages'),eventBus,linkService});
   linkService.setViewer(viewer);
   linkService.setDocument(doc);
-  const update=()=>document.querySelector('output').value=viewer.currentPageNumber+' / '+doc.numPages;
+  const pages=document.querySelector('#pages'), latex=document.querySelector('#latex');
+  const format=document.querySelector('#format'), message=document.querySelector('#message');
+  let page=1, size=17, timer;
+  function announce(text) {
+    message.textContent=text;
+    clearTimeout(timer);
+    timer=setTimeout(()=>message.textContent='',2500);
+  }
+  const update=()=>document.querySelector('output').value=(latex.hidden?viewer.currentPageNumber:page)+' / '+doc.numPages;
   eventBus.on('pagechanging',update);
-  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-width';update()});
+  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-width';update();format.disabled=false});
   eventBus.on('pagerendered',()=>{document.querySelector('#status').hidden=true;notify('painted')},{once:true});
   viewer.setDocument(doc);
-  document.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>viewer.currentScale=Math.min(5,Math.max(.25,viewer.currentScale*(i?1.2:1/1.2))));
+  format.onclick=async()=>{
+    if (!latex.childElementCount) {
+      format.disabled=true;
+      format.textContent='…';
+      const style=document.createElement('link');
+      style.rel='stylesheet';
+      style.href='/latex/latex.css';
+      try {
+        const [content]=await Promise.all([
+          fetch('/latex/'+id+'.json').then(r=>r.json()),
+          new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=reject;document.head.append(style)})
+        ]);
+        if (!Array.isArray(content) || content.length!==doc.numPages) throw new Error('Page count mismatch');
+        latex.innerHTML=content.map((html,i)=>`<section aria-label="Page ${i+1}">${html}</section>`).join('');
+        latex.firstElementChild.insertAdjacentHTML('beforeend','<small>Transcription pilote · Les erreurs du document original peuvent subsister.</small>');
+      } catch(error) {
+        style.remove();
+        announce('Transcription indisponible. Réessayez.');
+        format.textContent='LaTeX';
+        return;
+      } finally { format.disabled=false }
+    }
+    if (latex.hidden) {
+      pages.inert=true;
+      window.frameElement.setAttribute('data-latex','');
+      latex.hidden=false;
+      format.textContent='PDF';
+      if (page!==viewer.currentPageNumber) {
+        page=viewer.currentPageNumber;
+        latex.scrollTop=latex.children[page-1].offsetTop;
+      }
+    } else {
+      latex.hidden=true;
+      window.frameElement.removeAttribute('data-latex');
+      pages.inert=false;
+      format.textContent='LaTeX';
+      if (page!==viewer.currentPageNumber) viewer.currentPageNumber=page;
+    }
+    update();
+  };
+  latex.onscroll=()=>{
+    if (latex.hidden) return;
+    const current=Array.from(latex.children).findLastIndex(s=>s.offsetTop<=latex.scrollTop+8)+1;
+    if (current!==page) {page=current;update()}
+  };
+  latex.onclick=async event=>{
+    const button=event.target.closest('button');
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.parentElement.querySelector('annotation').textContent);
+      announce('Formule copiée');
+    } catch { announce('Copie impossible') }
+  };
+  document.querySelectorAll('footer button:not(#format)').forEach((button,i)=>button.onclick=()=>{
+    if (latex.hidden) viewer.currentScale=Math.min(5,Math.max(.25,viewer.currentScale*(i?1.2:1/1.2)));
+    else {
+      size=Math.min(32,Math.max(13,size+(i?2:-2)));
+      latex.style.fontSize=size+'px';
+    }
+  });
   window.onresize=()=>{if(viewer.currentScaleValue==='page-width')viewer.currentScaleValue='page-width'};
 }catch(error){console.error(error);document.querySelector('#status').textContent='Impossible de charger le document.';notify('failed')}
 </script></html>

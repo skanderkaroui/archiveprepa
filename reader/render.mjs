@@ -1,0 +1,22 @@
+import { readFileSync } from 'node:fs';
+import katex from '../.amp/in/reader-test/node_modules/katex/dist/katex.mjs';
+
+export function renderPage(path) {
+  const source = readFileSync(path, 'utf8').trim();
+  if (!source) throw new Error(`Empty transcription: ${path}`);
+  return source.split(/\n\s*\n/).map(block => {
+    const heading = block.match(/^\\(sub)?section\*\{([\s\S]*)\}$/);
+    const tag = heading ? (heading[1] ? 'h3' : 'h2') : 'p';
+    const parts = (heading ? heading[2] : block).split(/(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])/);
+    const html = parts.map((part, i) => {
+      if (i % 2) {
+        const displayMode = part.startsWith('\\[');
+        const math = katex.renderToString(part.slice(2, -2).trim(), {displayMode, throwOnError:true});
+        return displayMode ? `<span class="equation">${math}<button aria-label="Copier la formule LaTeX" title="Copier la formule LaTeX">⧉</button></span>` : math;
+      }
+      if (part.includes('\\')) throw new Error(`${path}: unexpected LaTeX outside math: ${part}`);
+      return part.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    }).join('');
+    return `<${tag}>${html}</${tag}>`;
+  }).join('\n');
+}
