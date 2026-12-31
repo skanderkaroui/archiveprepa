@@ -969,6 +969,16 @@
 			workspace = reader.find('.reader-pages');
 			closeReader = reader.find('button').addClass('reader-back');
 			var split = $('<button type="button" class="reader-split" title="Partager la vue" aria-label="Partager la vue"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="8" height="16" rx="2"/><rect x="14" y="4" width="8" height="16" rx="2"/></svg></button>').appendTo(reader.find('header'));
+			var swap = $('<button hidden type="button" class="reader-swap" title="Permuter les volets" aria-label="Permuter les volets"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg></button>').insertAfter(split);
+			swap.on('click', function() {
+				var container = workspace[0];
+				// Ordinary DOM insertion reloads embedded PDFs. Keep the frames alive on older browsers too.
+				if (container.moveBefore) {
+					container.moveBefore(container.lastElementChild, container.firstElementChild);
+					container.moveBefore(container.lastElementChild, container.children[1]);
+				} else workspace.toggleClass('reversed');
+				syncPaneMarkers();
+			});
 			var stacked = window.matchMedia('(max-width: 700px)');
 			function resizePane(percent) {
 				var ratio = Math.max(32, Math.min(68, Math.round(percent)));
@@ -979,6 +989,7 @@
 			split.on('click', function() {
 				var file = workspace.find('.reader-pane').data('file');
 				split.prop('hidden', true);
+				swap.prop('hidden', false);
 				workspace.addClass('split');
 				$('<div class="pane-divider" tabindex="0" role="separator" aria-label="Redimensionner les volets" aria-valuemin="32" aria-valuemax="68"></div>').appendTo(workspace);
 				resizePane(50);
@@ -1002,6 +1013,7 @@
 			}).on('click', '.pane-close', function() {
 				$(this).closest('.reader-pane').remove();
 				workspace.removeClass('split reversed').find('.pane-divider').remove();
+				swap.prop('hidden', true);
 				selectPane(workspace.find('.reader-pane'));
 				split.prop('hidden', false).trigger('focus');
 			});
@@ -1067,6 +1079,7 @@
 				$body.removeClass('reading shelf-open shelf-pinned shelf-used');
 				$wrapper.prop('inert', false);
 				workspace.empty().removeClass('split reversed');
+				swap.prop('hidden', true);
 				split.prop('hidden', false);
 				syncPaneMarkers();
 				positionSearch();
