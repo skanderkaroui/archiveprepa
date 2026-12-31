@@ -1021,16 +1021,15 @@
 				this.disabled = !this.documentLink;
 			});
 			var local = window.readerFiles && window.readerFiles.includes(id);
-			var url = local ? '/view?' + id : 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview';
 			var current = pages.children(':not([inert])');
 			var pending = pages.children('[inert]');
-			if (current.attr('src') === url) {
+			if (current.attr('data-pdf') === id) {
 				pending.not('[data-ready]').remove();
 				pages.removeAttr('aria-busy');
-			} else if (pending.attr('src') !== url || pending.is('[data-ready]')) {
-				var cached = pending.attr('src') === url;
+			} else if (pending.attr('data-pdf') !== id || pending.is('[data-ready]')) {
+				var cached = pending.attr('data-pdf') === id;
 				if (!cached) pending.remove();
-				var next = cached ? pending : $('<iframe allowfullscreen>').attr({ title: title, src: url });
+				var next = cached ? pending : $('<iframe allowfullscreen>').attr({ title: title, 'data-pdf': id });
 				function showPage() {
 					pages.removeAttr('aria-busy');
 					current.attr('inert', '').css('z-index', 0);
@@ -1044,7 +1043,8 @@
 				}
 				if (cached) showPage();
 				else {
-					if (local) next.one('painted', function() { next.attr('data-ready', ''); });
+					if (local) next.attr('srcdoc', window.readerShell).one('painted', function() { next.attr('data-ready', ''); });
+					else next.attr('src', 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview');
 					if (current.length) {
 						pages.attr('aria-busy', 'true');
 						next.attr('inert', '').one(local ? 'painted failed' : 'load', showPage);
