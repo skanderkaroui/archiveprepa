@@ -2941,3 +2941,36 @@ body.is-search-open {
 .fa-search:before { content: '\f002'; }
 .fa-vial:before { content: '\f492'; }
 .fa-wrench:before { content: '\f0ad'; }
+#main { border-radius: 9px; }
+.fa-folder + .resource-list { margin-top: .1em; }
+.resource-list a[href] { overflow-wrap: anywhere; }
+#main .panel.intro header p, .resource-list, .panel-history__empty { color: #526078; }
+#work .slide a, .resource-list a[href] { color: #18578e; }
+#work .slide a:hover, .resource-list a[href]:hover { text-decoration: underline; text-underline-offset: 3px; }
+#wrapper { transition: opacity 150ms ease-out; }
+#main a:focus-visible, #work label:has(+ input:focus-visible), .page-search__field:focus-within, .page-search__result-btn:focus-visible {
+	outline: 2px solid #205b93;
+	outline-offset: 2px;
+	border-radius: 5px;
+}
+.page-search__result-btn:focus-visible { outline-offset: -2px; }
+.page-search__input { min-width: 0; font-size: max(16px, 1em); }
+.page-search__context { white-space: normal; max-width: 42%; overflow-wrap: anywhere; }
+.page-search__label { overflow-wrap: anywhere; }
+.page-search__panel { display: flex; flex-direction: column; transition: opacity 120ms ease-out, transform 150ms ease-out; }
+.page-search__overlay { transition: opacity 120ms ease-out; }
+@starting-style {
+	.page-search.is-visible .page-search__panel { opacity: 0; transform: translateY(4px); }
+	.page-search.is-visible .page-search__overlay { opacity: 0; }
+}
+#work input:not(:checked) + .slide { visibility: hidden; }
+#work input:checked + .slide { height: auto; }
+#work label[for], #work .slide a, .resource-list a[href], .page-search__result-btn { touch-action: manipulation; }
+#work label[for]:active, #work .slide a:active, .resource-list a[href]:active, .page-search__result-btn:active { background-color: #e5eff9; }
+@media (max-width: 980px) {
+	#work label[for], #work .slide a, .resource-list a[href] { display: inline-block; min-height: 44px; padding-block: .5em; }
+	.resource-list a[href] { padding-block: .35em; line-height: 1.4; }
+}
+@media (prefers-reduced-motion: reduce) {
+	#wrapper, #nav a, #nav a:after, #nav a span, .slide, .page-search__overlay, .page-search__panel, .page-search__result-btn, .search-highlight-target { transition: none; }
+}
