@@ -1176,6 +1176,15 @@
 				$input.attr({ role: 'combobox', 'aria-controls': resultsId, 'aria-expanded': 'false', 'aria-autocomplete': 'list' });
 				$('<button type="button" class="page-search__close" data-search-close aria-label="Fermer">×</button>').insertAfter($input);
 				var $status = $('<div class="page-search__status" role="status"></div>').insertAfter($results);
+				var preview = new Image();
+				preview.className = 'page-search__preview';
+				preview.alt = '';
+				preview.referrerPolicy = 'no-referrer';
+				preview.hidden = true;
+				preview.onload = function() { preview.hidden = false; };
+				$panel.after(preview);
+				var previewTimer;
+				var previewItem;
 				var currentMatches = [];
 				var activeIndex = -1;
 
@@ -1261,6 +1270,41 @@
 					return list;
 				}
 
+				function hidePreview() {
+					clearTimeout(previewTimer);
+					previewItem = null;
+					preview.hidden = true;
+					preview.removeAttribute('src');
+				}
+
+				function showPreview(pointer) {
+					var item = items[currentMatches[activeIndex]];
+					if (!item || !window.matchMedia('(min-width: 54rem)').matches) return;
+					if (pointer && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+						var bounds = $results[0].getBoundingClientRect();
+						var x = pointer.clientX + 22;
+						var y = pointer.clientY - 16;
+						// Keep the close button clear when pointing at the right half of a row.
+						var top = x > window.innerWidth / 2 + 40 ? bounds.top + 4 : 12;
+						if (y < 250) x += Math.max(0, window.innerWidth / 2 - pointer.clientX) * .8;
+						preview.style.transform = 'translate(min(' + x + 'px, 100vw - 100% - 12px), max(' + top + 'px, ' + y + 'px - 100%))';
+					} else {
+						preview.style.removeProperty('transform');
+					}
+					if (previewItem === item) return;
+					var switching = !!previewItem;
+					hidePreview();
+					previewItem = item;
+					var match = item.href && item.href.match(/^https:\/\/(?:drive|docs)\.google\.com\/(?:[^?]*\/d\/|open\?id=)([\w-]+)/);
+					var id = item.driveId || (match && match[1]);
+					if (!id) return;
+					var delay = switching ? 45 : 120;
+					if (pointer) delay = switching ? 15 : 50;
+					previewTimer = setTimeout(function() {
+						preview.src = 'https://drive.google.com/thumbnail?sz=w480&id=' + encodeURIComponent(id);
+					}, delay);
+				}
+
 				function openResult(item) {
 					closeModal();
 					if (item.element) item.element.click();
@@ -1268,6 +1312,7 @@
 				}
 
 				function clearResults(message) {
+					hidePreview();
 					currentMatches = [];
 					setActiveResult(-1);
 					$results.empty();
@@ -1405,6 +1450,7 @@
 					}
 
 					$status.empty();
+					hidePreview();
 					$results.html(frag).scrollTop(0);
 					$input.attr('aria-expanded', 'true');
 					activeIndex = -1;
@@ -1607,12 +1653,14 @@
 						event.preventDefault();
 						var next = activeIndex >= 0 ? (activeIndex + 1) % currentMatches.length : 0;
 						setActiveResult(next);
+						showPreview();
 					}
 
 					else if ((key === 'ArrowUp' || keyCode === 38) && currentMatches.length) {
 						event.preventDefault();
 						var prev = activeIndex <= 0 ? currentMatches.length - 1 : activeIndex - 1;
 						setActiveResult(prev);
+						showPreview();
 					}
 
 					else if (key === 'Enter' || keyCode === 13) {
@@ -1626,6 +1674,10 @@
 				$results.on('pointermove' + namespace, '.page-search__result', function(event) {
 					if (event.originalEvent.pointerType === 'touch') return;
 					setActiveResult(Number(this.dataset.resultPos), true);
+					showPreview(event);
+				}).on('pointerleave' + namespace, hidePreview);
+				$results.on('scroll' + namespace, function() {
+					if (preview.style.transform) hidePreview();
 				});
 
 				$results.on('click' + namespace, '.page-search__result', function() {
