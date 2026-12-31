@@ -1,0 +1,43 @@
+3) Soit \(x\in\mathbb R\). Soit \(A>0\). Les deux fonctions \(t\mapsto-e^{-t^2}\) et \(t\mapsto\operatorname{sh}(2tx)\) sont de classe \(C^1\) sur le segment \([0,A]\). On peut donc effectuer une intégration par parties qui fournit
+
+\[\begin{aligned}\int_0^A 2te^{-t^2}\operatorname{sh}(2tx)\,\mathrm dt&=\left[-e^{-t^2}\operatorname{sh}(2tx)\right]_0^A+2x\int_0^A e^{-t^2}\operatorname{ch}(2tx)\,\mathrm dt\\&=-e^{-A^2}\operatorname{sh}(2Ax)+2x\int_0^A e^{-t^2}\operatorname{ch}(2tx)\,\mathrm dt.\end{aligned}\]
+
+Quand \(A\) tend vers \(+\infty\), \(-e^{-A^2}\operatorname{sh}(2Ax)=\frac{1}{2}\left(e^{-A^2+2AX}-e^{-A^2-2Ax}\right)\) tend vers \(0\). Quand \(A\) tend vers \(+\infty\), on obtient
+
+\[\forall x\in\mathbb R,\quad F'(x)=2x\int_0^{+\infty}e^{-t^2}\operatorname{ch}(2tx)\,\mathrm dt=2xF(x).\]
+
+4)
+
+\[\begin{aligned}\forall x\in\mathbb R,\ F'(x)=2xF(x)&\Rightarrow\forall x\in\mathbb R,\ e^{-x^2}F'(x)-2xe^{-x^2}F(x)=0\Rightarrow\forall x\in\mathbb R,\ \left(e^{-x^2}F\right)'(x)=0\\&\Rightarrow\forall x\in\mathbb R,\ e^{-x^2}F(x)=e^0F(0)\Rightarrow\forall x\in\mathbb R,\ F(x)=\frac{\sqrt{\pi}}{2}e^{x^2}.\end{aligned}\]
+
+\[\forall x\in\mathbb R,\quad \int_0^{+\infty}e^{-t^2}\operatorname{ch}(2tx)\,\mathrm dt=\frac{\sqrt{\pi}}{2}e^{x^2}.\]
+
+Si on redérive \(\frac{\partial f}{\partial x}\) (qui est une fonction de deux variables) par rapport à sa première variable \(x\), on obtient une fonction notée \(\frac{\partial^2 f}{\partial x^2}\) et si on recommence, on obtient plus généralement \(\frac{\partial^k f}{\partial x^k}\) ...
+
+Par récurrence, on en déduit du théorème 3, le théorème plus général suivant :
+
+\subsection*{Théorème 4. (théorème de dérivation sous le signe somme généralisé)}
+
+Soient \(I\) et \(J\) deux intervalles non vides de \(\mathbb R\). Soit \(f:(x,t)\mapsto f(x,t)\) une fonction définie sur \(J\times I\) à valeurs dans \(\mathbb K=\mathbb R\) ou \(\mathbb C\). On suppose que
+
+pour chaque \(x\) de \(J\), la fonction \(t\mapsto f(x,t)\) est continue par morceaux et intégrable sur \(I\).
+
+On suppose de plus que \(f\) est pourvue sur \(J\times I\) de dérivées partielles successives par rapport à sa première variable \(x\) jusqu’à l’ordre \(n\geqslant 1\) (resp. à tout ordre) vérifiant ;
+
+• pour chaque \(k\in[\![1,n]\!]\), (resp. \(k\in\mathbb N^*\)) et chaque \(x\) de \(J\), la fonction \(t\mapsto\frac{\partial^k f}{\partial x^k}(x,t)\) est continue par morceaux sur \(I\) ;
+
+• pour chaque \(k\in[\![1,n]\!]\), (resp. \(k\in\mathbb N^*\)) et chaque \(t\) de \(I\), la fonction \(x\mapsto\frac{\partial^k f}{\partial x^k}(x,t)\) est continue sur \(I\) ;
+
+• pour chaque \(k\in[\![1,n]\!]\), (resp. \(k\in\mathbb N^*\)), il existe une fonction \(\varphi_k\), définie, continue par morceaux et intégrable sur \(I\) telle que, pour chaque \((x,t)\in J\times I\), \(\left|\frac{\partial^k f}{\partial x^k}(x,t)\right|\leqslant\varphi_k(t)\) (hypothèses de domination).
+
+Alors, la fonction \(F:x\mapsto\int_I f(x,t)\,\mathrm dt\) est de classe \(C^n\) (resp. \(C^\infty\)) sur \(J\) et ses dérivées successives s’obtiennent par dérivation sous le signe somme :
+
+\[\forall k\in[\![1,n]\!]\ (\text{resp. }k\in\mathbb N^*),\quad\forall x\in J,\quad F^{(k)}(x)=\int_I\frac{\partial^k f}{\partial x^k}(x,t)\,\mathrm dt.\]
+
+Nous mettrons en œuvre ce théorème dans le paragraphe suivant où on étudie la fonction \(\Gamma\) d’Euler.
+
+\section*{III - Définition et étude de la fonction \(\Gamma\)}
+
+\subsection*{1) Définition.}
+
+Soit \(x\in\mathbb R\). On pose \(\Gamma(x)=\int_0^{+\infty}t^{x-1}e^{-t}\,\mathrm dt\). La fonction \(f:t\mapsto t^xe^{-t}\) est continue et positive sur \(]0,+\infty[\).

@@ -1,0 +1,41 @@
+Dans ce chapitre, on va s’intéresser aux fonctions de la forme \(F : x \mapsto \int_I f(x,t)\,dt\) où \(f\) est une fonction de deux variables et par exemple apprendre à dériver de telles fonctions. Il ne faut pas confondre avec une autre situation analysée en math sup voire en terminale, les fonctions du type \(F : x \mapsto \int_a^x f(t)\,dt\) où \(f\) est une fonction d’une seule variable (qui est, quand \(f\) est continue, une primitive de \(f\)).
+
+Un problème se pose : nous allons le moment venu dériver la fonction de deux variables \((x,t) \mapsto f(x,t)\) par rapport à la variable \(x\), ce qui n’a pas encore été étudié dans le cours de mathématiques (mais le sera dans le chapitre « fonctions de plusieurs variables »). La théorie est délicate mais la pratique ne l’est pas. Dériver par rapport à la variable \(x\) la fonction \((x,t) \mapsto f(x,t)\) consiste à fixer la variable \(t\) et à dériver la fonction \(g : x \mapsto f(x,t)\). Plus précisément, pour obtenir cette dérivée partielle en \((x_0,t_0)\), on fixe \(t\) égal à \(t_0\) et on calcule :
+
+\[\lim_{x\to x_0}\frac{f(x,t_0)-f(x_0,t_0)}{x-x_0}=g'(x_0).\]
+
+En refaisant ensuite varier \((x_0,t_0)\), le résultat obtenu contient les variables \(x\) et \(t\) et définit ainsi une fonction de deux variables appelée dérivée partielle de \(f\) par rapport à \(x\) et notée \(\frac{\partial f}{\partial x}\). Ainsi, pour tout \((x,t)\), on a
+
+\[\frac{\partial f}{\partial x}(x,t)=g'(x).\]
+
+Par exemple, si pour tout \((x,t)\in\mathbb{R}\times{]}0,+\infty{[}\), \(f(x,t)=t^xe^{-t}\), alors pour tout \((x,t)\in\mathbb{R}\times{]}0,+\infty{[}\), \(\frac{\partial f}{\partial x}(x,t)=(\ln t)t^xe^{-t}\) et \(\frac{\partial f}{\partial t}(x,t)=xt^{x-1}e^{-t}-t^xe^{-t}=(x-t)t^{x-1}e^{-t}\).
+
+On prendra garde au fait que dans la notation \(\frac{\partial f}{\partial x}(x,t)\), la lettre \(x\), utilisée deux fois, ne désigne pas la même chose. Dans \(\partial x\), elle indique la variable par rapport à laquelle on a dérivé et dans \((x,t)\), elle précise en quel point on a évalué. Si on évalue en \((x_0,t_0)\), on obtient \(\frac{\partial f}{\partial x}(x_0,t_0)\) et non pas \(\frac{\partial f}{\partial x_0}(x_0,t_0)\).
+
+\section*{I - Continuité des intégrales à paramètres}
+
+\subsection*{Théorème 1. (continuité des intégrales à paramètres)}
+
+Soient \(I\) et \(J\) deux intervalles non vides de \(\mathbb{R}\). Soit \(f : (x,t)\mapsto f(x,t)\) une fonction définie sur \(J\times I\) à valeurs dans \(\mathbb{K}=\mathbb{R}\) ou \(\mathbb{C}\). On suppose que
+
+• pour chaque \(x\) de \(J\), la fonction \(t\mapsto f(x,t)\) est continue par morceaux sur \(I\) ;
+
+• pour chaque \(t\) de \(I\), la fonction \(x\mapsto f(x,t)\) est continue sur \(J\) ;
+
+• il existe une fonction \(\varphi\), définie, continue par morceaux et intégrable sur \(I\) telle que, pour chaque \((x,t)\in J\times I\), \(|f(x,t)|\leqslant\varphi(t)\) (hypothèse de domination).
+
+Alors, la fonction \(F : x\mapsto\int_I f(x,t)\,dt\) est définie et continue sur \(J\).
+
+\subsection*{Démonstration.}
+
+Soit \(x\in J\). La fonction \(t\mapsto f(x,t)\) est continue par morceaux sur \(I\) et son module est majoré sur \(I\) par la fonction \(\varphi\) qui est continue par morceaux et intégrable sur \(I\). Donc, la fonction \(t\mapsto f(x,t)\) est intégrable sur \(I\). On en déduit l’existence de \(F(x)\).
+
+La fonction \(F\) est donc définie sur \(J\). Soit \(a\in J\). Montrons que \(F\) est continue en \(a\). Soit \((x_n)_{n\in\mathbb{N}}\) une suite d’éléments de \(J\), convergente, de limite \(a\). Pour \(n\in\mathbb{N}\) et \(t\in I\), posons \(g_n(t)=f(x_n,t)\).
+
+• chaque fonction \(g_n\), \(n\in\mathbb{N}\), est continue par morceaux sur \(I\) ;
+
+• puisque pour chaque \(t\in I\), la fonction \(x\mapsto f(x,t)\) est continue sur \(J\) et que \(x_n\underset{n\to+\infty}{\longrightarrow}a\), on en déduit que pour chaque \(t\in I\), la suite numérique \((g_n(t))\) converge vers \(f(a,t)\) ou encore la suite de fonctions \((g_n)\) converge simplement sur \(I\) vers la fonction \(t\mapsto f(a,t)\). De plus, la fonction \(t\mapsto f(a,t)\) est continue par morceaux sur \(I\).
+
+• Pour tout \(n\in\mathbb{N}\) et tout \(t\in I\), \(|g_n(t)|=|f(x_n,t)|\leqslant\varphi(t)\) où \(\varphi\) est une fonction continue par morceaux et intégrable sur \(I\).
+
+D’après le théorème de convergence dominée, la suite \((F(x_n))_{n\in\mathbb{N}}=\left(\int_I g_n(t)\,dt\right)_{n\in\mathbb{N}}\) converge et a pour limite \(\int_I f(a,t)\,dt=F(a)\).
