@@ -23,8 +23,21 @@
 		if (search) {
 			var mobile = window.matchMedia('(max-width: 980px)');
 			var narrow = window.matchMedia('(max-width: 359px)');
+			var rail = $nav[0];
+			$nav.wrap('<div class="subject-nav"></div>');
+			var previous = $('<button type="button" aria-label="Matières précédentes">‹</button>').insertBefore($nav);
+			var next = $('<button type="button" aria-label="Matières suivantes">›</button>').insertAfter($nav);
+			function updateArrows() {
+				previous.prop('disabled', rail.scrollLeft <= 1);
+				next.prop('disabled', rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1);
+			}
+			previous.add(next).on('click', function() {
+				rail.scrollLeft += this === next[0] ? rail.clientWidth : -rail.clientWidth;
+			});
+			$nav.on('scroll', updateArrows);
+			new ResizeObserver(updateArrows).observe(rail);
 			function positionSearch() {
-				$nav[0].insertBefore(search, mobile.matches ? $nav_links[narrow.matches ? 1 : 2] : null);
+				rail.insertBefore(search, mobile.matches || $body.hasClass('reading') ? $nav_links[narrow.matches ? 1 : 2] : null);
 				activateLink($nav_links.filter('.active'));
 			}
 			positionSearch();
@@ -33,8 +46,14 @@
 		}
 
 		function activateLink($link) {
+			var oldLink = $nav.find('.active')[0];
+			var offset = oldLink && $link.length ? oldLink.offsetLeft - $link[0].offsetLeft : 0;
 			$nav_links.removeClass('active').removeAttr('aria-current');
 			$link.addClass('active').attr('aria-current', 'page');
+			if (offset && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				$link[0].animate([{ transform: 'translateX(' + offset + 'px)' }, { transform: 'translateX(0)' }],
+					{ pseudoElement: '::after', duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+			}
 			if (!$link.length || $nav[0].scrollWidth <= $nav[0].clientWidth) return;
 			var link = $link[0].getBoundingClientRect();
 			var nav = $nav[0].getBoundingClientRect();
@@ -136,6 +155,7 @@
 
 					$panels.hide();
 					$panel.removeClass('inactive').show();
+					$main.scrollTop(0);
 					$window.scrollTop(0);
 					$window.triggerHandler('--refresh');
 			});
