@@ -1,0 +1,51 @@
+c. Soit \(f:(E,N_1)\to(F,N_2)\) une application continue. Alors l’image direct d’un connexe par arcs de l’espace \((E,N_1)\) est un connexe par arcs de l’espace \((F,N_2)\).
+
+\subsection*{Proposition 21.3}
+
+Soient \((E_1,N_1),\ldots,(E_p,N_p)\) des \(\mathbb K\)-espaces vectoriels normés. Alors l’application
+
+\[N:(x_1,\ldots,x_p)\mapsto\max\big[N_1(x),\ldots,N_p(x)\big],\quad\forall(x_1,\ldots,x_p)\in E_1\times\ldots\times E_p,\]
+
+définit une norme sur l’espace \(E=E_1\times\ldots\times E_p\).
+
+\subsection*{Proposition 22.3}
+
+Soient \((E_1,N_1),\ldots,(E_p,N_p)\) des \(\mathbb K\)-espaces vectoriels normés. Soit \(E=E_1\times\ldots\times E_p\) menue de la norme \(N=\max(N_1,\ldots,N_p)\).
+
+Il suffit d’utiliser la norme produit.
+
+a. Un produit cartisien de parties ouvertes de \((E_i,N_i)\), \(i=1\ldots p\) est un ouvert de \((E,N)\).
+
+b. Un produit cartisien de parties fermées de \((E_i,N_i)\), \(i=1\ldots p\) est un fermée de \((E,N)\).
+
+b. Un produit cartisien de parties compactes de \((E_i,N_i)\), \(i=1\ldots p\) est un compact de \((E,N)\).
+
+b. Un produit cartisien de parties connexes par arcs de \((E_i,N_i)\), \(i=1\ldots p\) est un connexe par arcs de \((E,N)\).
+
+\subsection*{Théorème 9.3}
+
+Soit \((E,\lVert\ \rVert)\) un \(\mathbb K\)-espace vectoriel normé. La nature topologique de l’espace \(E\) ne change pas si on remplace la norme \(\lVert\ \rVert\) par une autre équivalente.
+
+Ouvert / fermé / dense / compact / connexe / pt intérieur.
+
+\subsection*{Preuve :}
+
+\(\lVert\ \rVert_1\sim\lVert\ \rVert_2\) sur \(E\), \(\exists\alpha,\beta>0\) tq
+
+\[\alpha\lVert x\rVert_1\le\lVert x\rVert_2\le\beta\lVert x\rVert_1,\quad\forall x\in E.\]
+
+\(A\) ouvert de \((E,\lVert\ \rVert_1)\), mq \(A\) ouvert de \((E,\lVert\ \rVert_2)\).
+
+\[x\in A\ ;\ \exists\varepsilon>0\text{ tq }B_o^1(x,\varepsilon)\subset A.\]
+
+\[B_o^2(x,\varepsilon)=\{y\in E\mid\lVert x-y\rVert_1<\varepsilon\}\subset A.\]
+
+\[\alpha\lVert x-y\rVert_1\le\lVert x-y\rVert_2\le\beta\lVert x-y\rVert_1\]
+
+\[\lVert x-y\rVert_2\le\alpha\varepsilon\Rightarrow\lVert x-y\rVert_1<\varepsilon\Rightarrow y\in B_o^1(x,\varepsilon)\subset A\Rightarrow y\in A.\]
+
+\(B_o^2(x,\alpha\varepsilon)\subset A\Rightarrow A\) ouvert.
+
+\(A\) est un ouvert de \((E,\lVert\ \rVert_1)\) ssi \(A\) est un ouvert de \((E,\lVert\ \rVert_2)\).
+
+\(A^c=F\) fermée de \((E,\lVert\ \rVert_1)\) ssi fermée de \((E,\lVert\ \rVert_2)\).

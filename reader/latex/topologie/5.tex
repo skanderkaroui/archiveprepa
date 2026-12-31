@@ -1,0 +1,45 @@
+d. \(A\) est un fermé de \(E\) si et seulement si \(\overline A=A\).
+
+\subsection*{Proposition 5.3}
+
+Soit \((u_n)\) une suite d’éléments d’un espace vectoriel normé \((E,\lVert\ \rVert)\) qui converge vers une limite \(l\in E\).
+
+a. La limite \(l\) est unique. (Pour la même norme !)
+
+b. La suite \((u_n)\) est bornée pour la norme \(\lVert\ \rVert\).
+
+c. Soit \((w_n)\) une suite d’éléments de \(E\) qui converge vers \(l'\) pour la norme \(\lVert\ \rVert\). Alors pour tout \(\lambda,\mu\in\mathbb K\), la suite \((\lambda u_n+\mu w_n)\) converge vers la limite \(\lambda l+\mu l'\) pour la norme \(\lVert\ \rVert\).
+
+\subsection*{Proposition 6.3}
+
+Soit \((E,\lVert\ \rVert)\) une \(\mathbb K\)-espace vectoriel normé de dimension finie \(p\). Soit \(\mathcal B=\{e_1,\ldots,e_p\}\) une base de \(E\). Une suite \((u_n)\) d’éléments de \(E\) qui s’écrit \(u_n=\displaystyle\sum_{i=1}^p u_{n,i}e_i\) converge vers une limite \(l=\displaystyle\sum_{i=1}^p l_i e_i\) de \(E\) si et seulement si chaque composante \((u_{n,i})_n\) converge vers le nombre \(l_i\) dans \((\mathbb K,|\ |)\).
+
+\subsection*{Proposition 7.3}
+
+(Notion de valeur d’adhérence)
+
+Soit \((E,\lVert\ \rVert)\) un \(\mathbb K\)-espace vectoriel normé. Soit \((u_n)\) une suite d’éléments de \(E\). Alors
+
+a. Si \((u_n)\) converge vers une limite \(l\) alors cette limite est son unique valeur d’adhérence.
+
+b. Si la suite \((u_n)\) admet deux valeurs d’adhérence distinctes alors \((u_n)\) diverge.
+
+\subsection*{Théorème 1.3 (caractérisation séquentielle des fermés)}
+
+Important !
+
+Soit \((E,\lVert\ \rVert)\) un \(\mathbb K\)-espace vectoriel normé. Soit \(F\) une partie non vide de \(E\). Alors \(F\) est un fermé de \(E\) si et seulement si pour toute suite convergente d’éléments de \(F\), sa limite est un élément de \(F\).
+
+\subsection*{Proposition 8.3}
+
+Soit \(F\) un sous-espace vectoriel de \((E,\lVert\ \rVert)\). Si \(F\) est de dimension finie alors \(F\) est un fermé de \((E,\lVert\ \rVert)\).
+
+\subsection*{Théorème 2.3 (caractérisation séquentielle de l’adhérence d’une partie)}
+
+Soit \((E,\lVert\ \rVert)\) un \(\mathbb K\)-espace vectoriel normé. Soit \(A\) une partie non vide de \(E\). Un point \(x_0\) de \(E\) est adhérant à \(A\) si et seulement si il existe une suite d’éléments de \(A\) qui converge vers \(x_0\).
+
+\subsection*{Proposition 9.3}
+
+Une application \(f:(E,N_1)\to(F,N_2)\) est continue en \(x_0\in E\) si et seulement si
+
+\[\forall\epsilon>0,\quad\exists\eta_\epsilon\ \big|\quad f\big[B_o(x_0,\eta_\epsilon)\big]\subset B_o\big[f(x_0),\epsilon\big].\]
