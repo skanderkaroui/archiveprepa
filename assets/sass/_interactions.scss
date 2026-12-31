@@ -1,3 +1,14 @@
+@font-face {
+	font-family: 'Instrument Sans';
+	font-weight: 400 700;
+	font-display: swap;
+	src: url('../fonts/instrument-sans-latin.woff2') format('woff2');
+}
+body, input, textarea, select, button {
+	font-family: 'Instrument Sans', system-ui, sans-serif;
+	font-weight: 400;
+}
+h1, h2, h3 { font-weight: 500; }
 #main { border-radius: 9px; }
 .fa-folder + .resource-list { margin-top: .1em; }
 .resource-list a[href] { overflow-wrap: anywhere; }
