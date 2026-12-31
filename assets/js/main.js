@@ -934,6 +934,17 @@
 			reader = $('<section class="reader" aria-label="Lecture"><header><button type="button" aria-label="Quitter la lecture">‹</button><strong></strong></header><div class="reader-pages"></div></section>').appendTo($body);
 			pages = reader.find('.reader-pages');
 			closeReader = reader.find('button').addClass('reader-back');
+			['Document précédent', 'Document suivant'].forEach(function(label, index) {
+				$('<button type="button" class="reader-step"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>')
+					.attr({ 'aria-label': label, title: label }).appendTo(reader.find('header'))
+					.on('click', function() {
+						var target = this.documentLink;
+						if (!target) return;
+						target.click();
+						if ($body.hasClass('shelf-pinned')) target.scrollIntoView({block:'nearest'});
+						if (this.disabled) reader.find('.reader-step:enabled').trigger('focus');
+					});
+			});
 			pin = $('<button class="reader-pin" type="button" aria-controls="wrapper"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16"/></svg></button>').insertBefore($wrapper);
 			pin.on('click', function(e) {
 				var open = !$body.hasClass(mobile.matches ? 'shelf-open' : 'shelf-pinned');
@@ -1002,6 +1013,13 @@
 			if (!reader) makeReader();
 			var first = !$body.hasClass('reading');
 			origin = link;
+			var documents = $(link).closest('.resource-list').find('a[href]').filter(function() { return filePattern.test(this.href); });
+			var position = documents.index(link);
+			reader.find('.reader-step').each(function(index) {
+				this.hidden = documents.length < 2 || position < 0;
+				this.documentLink = documents[position + (index ? 1 : -1)];
+				this.disabled = !this.documentLink;
+			});
 			var url = 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview';
 			var current = pages.children(':not([inert])');
 			if (pages.children().last().attr('src') !== url) {
