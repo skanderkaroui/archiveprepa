@@ -1,0 +1,8 @@
+{
+  "name": "archiveprepa-reader-test",
+  "main": "../.amp/in/reader-test/worker.js",
+  "compatibility_date": "2026-08-13",
+  "workers_dev": true,
+  "assets": { "directory": "../.amp/in/reader-test/public" },
+  "r2_buckets": [{ "binding": "PDFS", "bucket_name": "archiveprepa-reader-test" }]
+}
