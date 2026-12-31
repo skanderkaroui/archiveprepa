@@ -1020,6 +1020,135 @@
 		if ($searchContainers.length === 0)
 			return;
 
+		// Reuse the subject list so disclosure state and search survive reader switches.
+		var reader, handle, pin, pages, closeReader, origin, hoverTimer;
+		var filePattern = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/;
+		function expandShelf(open, pinned) {
+			clearTimeout(hoverTimer);
+			if (open) $body.addClass('shelf-used');
+			$body.toggleClass('shelf-open', open).toggleClass('shelf-pinned', !!pinned);
+			var label = mobile.matches ? 'Matières et documents' : pinned ? 'Masquer la barre latérale' : 'Épingler la barre latérale';
+			pin.attr({ title: label, 'aria-label': label, 'aria-expanded': String(open), 'aria-pressed': String(mobile.matches ? open : !!pinned) });
+			handle.attr('aria-expanded', String(open));
+			$wrapper.prop('inert', !open);
+			if (open) activateLink($nav_links.filter('.active'));
+			else (mobile.matches ? pin : handle).trigger('focus');
+		}
+
+		function makeReader() {
+			$searchContainers.appendTo($body);
+			reader = $('<section class="reader" aria-label="Lecture"><header><button type="button" aria-label="Quitter la lecture">‹</button><strong></strong></header><div class="reader-pages"></div></section>').appendTo($body);
+			pages = reader.find('.reader-pages');
+			closeReader = reader.find('button').addClass('reader-back');
+			pin = $('<button class="reader-pin" type="button" aria-controls="wrapper"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16"/></svg></button>').insertBefore($wrapper);
+			pin.on('click', function(e) {
+				var open = !$body.hasClass(mobile.matches ? 'shelf-open' : 'shelf-pinned');
+				expandShelf(open, open && !mobile.matches);
+				if (open && !e.detail) $nav.find('.active').trigger('focus');
+			});
+			function placePin() {
+				if (mobile.matches) pin.insertAfter(closeReader);
+				else pin.insertBefore(previous);
+			}
+			placePin();
+			mobile.addEventListener('change', function() {
+				placePin();
+				if ($body.hasClass('reading')) expandShelf(false);
+			});
+			handle = $('<button class="reader-handle" type="button" aria-label="Matières et documents" aria-controls="wrapper"><i aria-hidden="true"></i></button>').insertBefore($wrapper);
+			handle.on('pointerenter', function(e) {
+				clearTimeout(hoverTimer);
+				if (!mobile.matches && e.originalEvent.pointerType === 'mouse' && !$body.hasClass('shelf-open')) {
+					hoverTimer = setTimeout(function() { expandShelf(true); }, 180);
+				}
+			}).on('click', function(e) {
+				var open = !$body.hasClass('shelf-open');
+				expandShelf(open);
+				if (open && !e.detail) $nav.find('.active').trigger('focus');
+			});
+			$wrapper.on('pointerenter', function() {
+				clearTimeout(hoverTimer);
+			});
+			$wrapper.add(handle).on('pointerleave', function(e) {
+				clearTimeout(hoverTimer);
+				if (!mobile.matches && e.originalEvent.pointerType === 'mouse' && $body.is('.shelf-open:not(.shelf-pinned)')) {
+					hoverTimer = setTimeout(function() {
+						if (!$body.hasClass('is-search-open') && !$wrapper.find(':focus-visible').length) expandShelf(false);
+					}, 250);
+				}
+			});
+			$('<button type="button" class="reader-dismiss" aria-label="Masquer les matières"></button>').insertBefore($wrapper).on('click', function() {
+				expandShelf(false);
+			});
+			closeReader.on('click', function() {
+				clearTimeout(hoverTimer);
+				$body.removeClass('reading shelf-open shelf-pinned shelf-used');
+				$wrapper.prop('inert', false);
+				pages.empty().removeAttr('aria-busy');
+				$main.find('.reading-current').removeClass('reading-current').removeAttr('aria-current');
+				positionSearch();
+				if (origin && origin.getClientRects().length) {
+					origin.focus({preventScroll:true});
+					origin.scrollIntoView({block:'nearest'});
+				} else $nav.find('.active').trigger('focus');
+			});
+			$window.on('hashchange', function() {
+				if (!$body.hasClass('reading')) return;
+				if (!location.hash) closeReader.trigger('click');
+				else handle.find('i').attr('class', $nav.find('.active').attr('class'));
+			});
+			$(document).on('keydown', function(e) {
+				if (e.key !== 'Escape' || !$body.hasClass('reading') || $body.hasClass('is-search-open')) return;
+				if ($body.hasClass('shelf-open')) expandShelf(false);
+				else closeReader.trigger('click');
+			});
+		}
+
+		function readFile(id, title, link, pointerType) {
+			if (!reader) makeReader();
+			var first = !$body.hasClass('reading');
+			origin = link;
+			var url = 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview';
+			var current = pages.children(':not([inert])');
+			if (pages.children().last().attr('src') !== url) {
+				pages.children('[inert]').remove();
+				pages.removeAttr('aria-busy');
+				if (current.attr('src') !== url) {
+					var next = $('<iframe allowfullscreen>').attr({ title: title, src: url });
+					if (current.length) {
+						pages.attr('aria-busy', 'true');
+						next.attr('inert', '').one('load', function() {
+							pages.removeAttr('aria-busy');
+							current.attr('inert', '');
+							next.removeAttr('inert');
+							if (pointerType && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+								next[0].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-in-out' }).onfinish = function() { current.remove(); };
+							} else current.remove();
+						});
+					}
+					pages.append(next);
+				}
+			}
+			reader.find('strong').text(title);
+			$main.find('.reading-current').removeClass('reading-current').removeAttr('aria-current');
+			if (link) $(link).addClass('reading-current').attr('aria-current', 'true');
+			if (link && link.closest('.panel.inactive')) location.hash = link.closest('.panel').id;
+			$body.addClass('reading');
+			if (first) positionSearch();
+			handle.find('i').attr('class', $nav.find('.active').attr('class'));
+			if (first && link && link.offsetHeight) $main.scrollTop(Math.max(0, link.getBoundingClientRect().top - $main[0].getBoundingClientRect().top - 180));
+			if (!$body.hasClass('shelf-pinned') && (first || mobile.matches || pointerType !== 'mouse')) {
+				expandShelf(false);
+			}
+		}
+
+		$main.on('click', 'a[href]', function(e) {
+			var match = this.href.match(filePattern);
+			if (!match || e.isDefaultPrevented() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button > 0) return;
+			e.preventDefault();
+			readFile(match[1], this.textContent.trim(), this, e.originalEvent && e.originalEvent.pointerType);
+		});
+
 		function highlightWordwise(text, normalizedTokens) {
 			if (!normalizedTokens.length)
 				return escapeHtml(text);
