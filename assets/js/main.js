@@ -19,6 +19,28 @@
 		});
 
 	// Nav.
+		var search = $nav.find('.search-trigger')[0];
+		if (search) {
+			var mobile = window.matchMedia('(max-width: 980px)');
+			var narrow = window.matchMedia('(max-width: 359px)');
+			function positionSearch() {
+				$nav[0].insertBefore(search, mobile.matches ? $nav_links[narrow.matches ? 1 : 2] : null);
+				activateLink($nav_links.filter('.active'));
+			}
+			positionSearch();
+			mobile.addEventListener('change', positionSearch);
+			narrow.addEventListener('change', positionSearch);
+		}
+
+		function activateLink($link) {
+			$nav_links.removeClass('active').removeAttr('aria-current');
+			$link.addClass('active').attr('aria-current', 'page');
+			if (!$link.length || $nav[0].scrollWidth <= $nav[0].clientWidth) return;
+			var link = $link[0].getBoundingClientRect();
+			var nav = $nav[0].getBoundingClientRect();
+			$nav[0].scrollLeft += Math.min(0, link.left - nav.left) + Math.max(0, link.right - nav.right);
+		}
+
 		$nav_links
 			.on('click', function(event) {
 
@@ -74,8 +96,7 @@
 						.hide();
 
 				// Activate link.
-					$link
-						.addClass('active');
+					activateLink($link);
 
 				// Reset scroll.
 					$window.scrollTop(0);
@@ -110,11 +131,8 @@
 				// Deactivate all panels.
 					$panels.addClass('inactive');
 
-				// Deactivate all links.
-					$nav_links.removeClass('active');
-
 				// Activate target link.
-					$link.addClass('active');
+					activateLink($link);
 
 					$panels.hide();
 					$panel.removeClass('inactive').show();
