@@ -933,15 +933,27 @@
 			return $('<div class="reader-pane"><div class="pane-bar"><button type="button" class="pane-title"></button><button type="button" class="pane-close">×</button></div><div class="pane-content"></div></div>').appendTo(workspace);
 		}
 
+		function syncPaneMarkers() {
+			$main.find('.reading-current, [data-pane]').removeClass('reading-current').removeAttr('aria-current data-pane');
+			workspace.find('.reader-pane').each(function() {
+				var pane = $(this), file = pane.data('file');
+				var number = pane.is(':first-child') !== workspace.hasClass('reversed') ? '1' : '2';
+				pane.find('.pane-title').attr({ 'data-pane': number, 'aria-label': 'Volet ' + number + ' : ' + file.title });
+				pane.find('.pane-close').attr('aria-label', 'Fermer le volet ' + number + ' : ' + file.title);
+				if (!file.link) return;
+				var row = $(file.link);
+				if (workspace.hasClass('split')) row.attr('data-pane', row.is('[data-pane]') ? '1 · 2' : number);
+				if (pane.hasClass('selected')) row.addClass('reading-current').attr('aria-current', 'true');
+			});
+		}
+
 		function selectPane(pane) {
 			var file = pane.data('file');
 			origin = file.link;
 			workspace.find('.reader-pane').removeClass('selected').find('.pane-title').attr('aria-pressed', 'false');
 			pane.addClass('selected').find('.pane-title').text(file.title).attr('aria-pressed', 'true');
-			pane.find('.pane-close').attr('aria-label', 'Fermer le volet ' + (pane.is(':first-child') ? '1' : '2') + ' : ' + file.title);
 			reader.find('strong').text(workspace.hasClass('split') ? 'Vue partagée' : file.title);
-			$main.find('.reading-current').removeClass('reading-current').removeAttr('aria-current');
-			if (origin) $(origin).addClass('reading-current').attr('aria-current', 'true');
+			syncPaneMarkers();
 			var documents = $(origin).closest('.resource-list').find('a[href]').filter(function() { return filePattern.test(this.href); });
 			var position = documents.index(origin);
 			reader.find('.reader-step').each(function(index) {
@@ -989,14 +1001,16 @@
 				selectPane($(this).closest('.reader-pane'));
 			}).on('click', '.pane-close', function() {
 				$(this).closest('.reader-pane').remove();
-				workspace.removeClass('split').find('.pane-divider').remove();
+				workspace.removeClass('split reversed').find('.pane-divider').remove();
 				selectPane(workspace.find('.reader-pane'));
 				split.prop('hidden', false).trigger('focus');
 			});
-			$window.on('blur', function() {
-				var pane = $(document.activeElement).closest('.reader-pane');
+			function activateFrame(frame) {
+				var pane = $(frame).closest('.reader-pane:not(.selected)');
 				if (workspace.hasClass('split') && pane.length) selectPane(pane);
-			});
+			}
+			workspace.on('readeractivate', 'iframe:not([inert])', function() { activateFrame(this); });
+			$window.on('blur', function() { activateFrame(document.activeElement); });
 			['Document précédent', 'Document suivant'].forEach(function(label, index) {
 				$('<button type="button" class="reader-step"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>')
 					.attr({ 'aria-label': label, title: label }).appendTo(reader.find('header'))
@@ -1052,9 +1066,9 @@
 				clearTimeout(hoverTimer);
 				$body.removeClass('reading shelf-open shelf-pinned shelf-used');
 				$wrapper.prop('inert', false);
-				workspace.empty().removeClass('split');
+				workspace.empty().removeClass('split reversed');
 				split.prop('hidden', false);
-				$main.find('.reading-current').removeClass('reading-current').removeAttr('aria-current');
+				syncPaneMarkers();
 				positionSearch();
 				if (origin && origin.getClientRects().length) {
 					origin.focus({preventScroll:true});

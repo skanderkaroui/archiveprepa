@@ -1,5 +1,10 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lecture</title>
 <script>
+function activatePane() {
+  window.frameElement?.dispatchEvent(new Event('readeractivate', {bubbles: true}));
+}
+window.addEventListener('pointerdown', activatePane, true);
+window.addEventListener('focus', activatePane);
 const id=window.frameElement.dataset.pdf;
 const url='/'+id+'.pdf';
 // Fetch only the selected pilot file, in parallel with the parser and viewer.
