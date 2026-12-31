@@ -189,8 +189,6 @@ details > .resource-list::before {
 .reader button:focus-visible, .pane-divider:focus-visible { outline: 2px solid #94d2ff; outline-offset: -3px; }
 .reader-pages.reversed { flex-direction: row-reverse; }
 .split:not(.reversed) .reader-pane:first-child, .split.reversed .reader-pane:last-child { flex: 0 0 calc(var(--share) - var(--half-divider, 7px)); }
-.pane-title::before, .reading #main a[data-pane]::after { content: attr(data-pane); display: inline-block; min-width: 18px; padding: 0 4px; border-radius: 5px; text-align: center; font: 600 12px/19px 'Instrument Sans', sans-serif; background: #ffffff20; margin-right: 8px; }
-.selected .pane-title::before { background: #bfe1ff; color: #0a3961; }
 .pane-divider { display: grid; place-items: center; flex: 0 0 14px; cursor: col-resize; touch-action: none; background: #151619; }
 .pane-divider::after { content: ''; width: 4px; height: 40px; border-radius: 4px; background: #8d9199; }
 .pane-divider:is(:hover,:active,:focus-visible)::after { background: #94d2ff; }
@@ -237,10 +235,18 @@ details > .resource-list::before {
 .reading #main h2 { font-size: 23px; line-height: 30px; }
 .reading #main .row { margin: 0; display: block; }
 .reading #main .row > * { width: 100%; padding: 0; }
-.reading #main a[data-pane] { position: relative; padding-right: 48px; background: #f0f3f6; color: #38465a; }
-.reading #main a[data-pane]::after { position: absolute; top: 50%; right: 0; transform: translateY(-50%); background: #dee5ec; }
+.reading #main a[data-pane] { position: relative; padding-right: 34px; background: #f0f3f6; color: #38465a; }
+.reading #main a[data-pane]::after {
+	content: ''; position: absolute; top: 50%; right: 14px; transform: translateY(-50%);
+	width: 6px; height: 12px; border-radius: 2px; opacity: .75;
+	box-shadow: -4px 0 var(--first-pane, currentColor), 4px 0 var(--second-pane, currentColor);
+}
+.reading #main a[data-pane="1"] { --second-pane: color-mix(in srgb, currentColor 22%, transparent); }
+.reading #main a[data-pane="2"] { --first-pane: color-mix(in srgb, currentColor 22%, transparent); }
+@media (max-width: 700px) {
+	.reading #main a[data-pane]::after { transform: translateY(-50%) rotate(90deg); }
+}
 .reading #main a.reading-current { background: #d9ecff; color: #084a83; box-shadow: inset 3px 0 #1474bf; font-weight: 500; }
-.reading #main a.reading-current[data-pane]::after { background: #1063a8; color: white; }
 @media (max-width: 980px) {
 	.reading .reader-handle { display: none; }
 	.reading .reader-pin { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: white; background: transparent; }

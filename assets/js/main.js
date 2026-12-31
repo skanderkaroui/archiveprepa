@@ -938,11 +938,11 @@
 			workspace.find('.reader-pane').each(function() {
 				var pane = $(this), file = pane.data('file');
 				var number = pane.is(':first-child') !== workspace.hasClass('reversed') ? '1' : '2';
-				pane.find('.pane-title').attr({ 'data-pane': number, 'aria-label': 'Volet ' + number + ' : ' + file.title });
+				pane.find('.pane-title').attr('aria-label', 'Volet ' + number + ' : ' + file.title);
 				pane.find('.pane-close').attr('aria-label', 'Fermer le volet ' + number + ' : ' + file.title);
 				if (!file.link) return;
 				var row = $(file.link);
-				if (workspace.hasClass('split')) row.attr('data-pane', row.is('[data-pane]') ? '1 · 2' : number);
+				if (workspace.hasClass('split')) row.attr('data-pane', row.is('[data-pane]') ? 'both' : number);
 				if (pane.hasClass('selected')) row.addClass('reading-current').attr('aria-current', 'true');
 			});
 		}
