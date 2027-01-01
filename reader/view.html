@@ -118,6 +118,18 @@ try {
   const [doc,{EventBus,PDFViewer,PDFLinkService}]=loaded;
   const eventBus=new EventBus(),linkService=new PDFLinkService({eventBus});
   const viewer=new PDFViewer({container:document.querySelector('#pages'),eventBus,linkService,removePageBorders:true});
+  // PDF.js already queues one adjacent page in the scroll direction. Only
+  // suppress offscreen work, never a visible page or its zoom detail layer.
+  const queue=viewer.renderingQueue;
+  const priority=queue.getHighestPriority.bind(queue);
+  queue.getHighestPriority=(visible,...args)=>{
+    const next=priority(visible,...args);
+    if (!next || visible.views.some(({view})=>view===next || view.detailView===next)) return next;
+    const frame=window.frameElement, connection=navigator.connection;
+    if (document.hidden || !frame || frame.inert || !latex.hidden || connection?.saveData ||
+        /2g|3g/.test(connection?.effectiveType) || !frame.closest('.reader-pane.selected')) return null;
+    return next;
+  };
   linkService.setViewer(viewer);
   linkService.setDocument(doc);
   const pages=document.querySelector('#pages'), latex=document.querySelector('#latex');
