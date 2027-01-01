@@ -1659,7 +1659,11 @@
 							});
 							items.forEach(function(item) {
 								var entries = item.driveId ? index.folders[item.driveId][1] : index[item.href];
-								item.topics = (entries || []).map(function(entry) {
+								var seen = new Set();
+								item.topics = (entries || []).filter(function(entry) {
+									// A repeated label can only ever match at its first page.
+									return !seen.has(entry[1]) && seen.add(entry[1]);
+								}).map(function(entry) {
 									return { page: Number(entry[0]), label: entry[1], normalized: normalizeTerm(entry[1]) };
 								});
 							});
