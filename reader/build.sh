@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 out=.amp/in/reader-test
-npm install --prefix "$out" --ignore-scripts --no-audit --no-fund --save-exact pdfjs-dist@6.5.438 katex@0.19.6 @fontsource-variable/source-serif-4@6.0.3
+npm install --prefix "$out" --ignore-scripts --no-audit --no-fund --save-exact pdfjs-dist@6.5.438 katex@0.19.6 @fontsource-variable/source-serif-4@6.0.3 parse5@8.1.1
 serif=$out/node_modules/@fontsource-variable/source-serif-4
 pdf=$out/node_modules/pdfjs-dist
 katex=$out/node_modules/katex
@@ -11,7 +11,7 @@ rm -rf "$dest"
 mkdir -p "$dest/pdfjs" "$dest/assets/topics" "$dest/latex/fonts" "$dest/previews"
 cp "$serif/files/source-serif-4-latin-wght-normal.woff2" "$dest/latex/fonts/"
 cp "$serif/LICENSE" "$dest/latex/fonts/source-serif-4-LICENSE.txt"
-cp reader/highlights.mjs "$dest/latex/"
+cp reader/highlights.mjs reader/transcript.mjs "$dest/latex/"
 cp "$katex"/dist/fonts/*.woff2 "$dest/latex/fonts/"
 cp "$katex"/dist/katex.min.css "$katex/LICENSE" reader/latex.css reader/latex/integrales/gamma.png "$dest/latex/"
 cp "$pdf"/build/*min.mjs "$pdf"/web/pdf_viewer.css "$pdf"/web/pdf_viewer.mjs "$pdf"/LICENSE "$dest/pdfjs/"
@@ -23,6 +23,12 @@ cp reader/worker.js "$out/"
 node --input-type=module <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs';
 import { renderPage } from './reader/render.mjs';
+import { parseFragment } from './.amp/in/reader-test/node_modules/parse5/dist/index.js';
+// Match browser textContent, including hidden credits, MathML and decoded entities.
+function textLength(node) {
+  if (node.nodeName==='#text') return node.value.length;
+  return node.childNodes.reduce((sum,child)=>sum+textLength(child),0);
+}
 // Only opt into the larger allowlist after verifying the bucket inventory.
 const manifest = process.env.READER_MANIFEST ? JSON.parse(readFileSync(process.env.READER_MANIFEST)) : {
   '1ocd52A9ivcBoufap-X_l_gvrn8VsnJhg': {size:2862087,sha256:'decba48884942a2ec4c26e245f119abb1a0b896c1d3caf6679f38d038aff07e5'},
@@ -44,7 +50,15 @@ for (const [id, [name, count]] of Object.entries(books)) {
       pages[i]=`<div class="${i===0?'chapter-plan':'chapter-body'}">${html}</div><div class="page-credit" data-credit="${credit}" data-site="http://www.maths-france.fr"><span data-page="${i+1}"></span></div>`;
     });
   }
-  writeFileSync(`.amp/in/reader-test/public/latex/${id}.json`, JSON.stringify(pages));
+  const notice='Transcription pilote · Les erreurs du document original peuvent subsister.';
+  const credit=pages.some(html=>html.includes('class="page-credit"'));
+  pages[0]+=`<small${credit?' hidden':''}>${notice}</small>`;
+  const base=`.amp/in/reader-test/public/latex/${id}`;
+  const lengths=pages.map((html,i)=>{
+    writeFileSync(`${base}.${i+1}.json`, JSON.stringify(html));
+    return textLength(parseFragment(html));
+  });
+  writeFileSync(`${base}.json`, JSON.stringify({lengths,title:credit?notice:''}));
 }
 const shell = JSON.stringify(readFileSync('reader/view.html', 'utf8')).replaceAll('<', '\\u003c');
 import { existsSync, copyFileSync } from 'node:fs';

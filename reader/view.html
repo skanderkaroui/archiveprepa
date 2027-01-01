@@ -96,7 +96,7 @@ try {
   linkService.setDocument(doc);
   const pages=document.querySelector('#pages'), latex=document.querySelector('#latex');
   const format=document.querySelector('#format'), message=document.querySelector('#message');
-  const available=parent.transcripts.includes(id);
+  const available=parent.transcripts.includes(id) && id;
   if (!available) format.title='Transcription indisponible';
   let page=1, size=18, timer;
   function announce(text) {
@@ -174,7 +174,11 @@ try {
     const target=Number(window.frameElement.dataset.topicPage);
     if (!Number.isInteger(target) || target<1 || target>doc.numPages) return;
     if (latex.hidden) viewer.currentPageNumber=target;
-    else latex.scrollTop=latex.children[target-1].offsetTop;
+    else {
+      page=target;
+      latex.scrollTop=latex.children[target-1].offsetTop;
+      update();
+    }
   }
   eventBus.on('pagesinit',()=>{
     viewer.currentScaleValue='page-fit';
@@ -187,6 +191,7 @@ try {
   });
   eventBus.on('pagerendered',()=>{document.querySelector('#status').hidden=true;notify('painted')},{once:true});
   viewer.setDocument(doc);
+  let withinPage=0;
   format.onclick=async()=>{
     if (!latex.childElementCount) {
       format.disabled=true;
@@ -195,19 +200,11 @@ try {
       style.rel='stylesheet';
       style.href='/latex/latex.css';
       try {
-        const [content]=await Promise.all([
-          fetch('/latex/'+id+'.json').then(r=>r.json()),
+        const [{prepareTranscript}]=await Promise.all([
+          import('/latex/transcript.mjs'),
           new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=reject;document.head.append(style)})
         ]);
-        if (!Array.isArray(content) || content.length!==doc.numPages) throw new Error('Page count mismatch');
-        latex.innerHTML=content.map((html,i)=>`<section aria-label="Page ${i+1}">${html}</section>`).join('');
-        latex.firstElementChild.insertAdjacentHTML('beforeend','<small>Transcription pilote · Les erreurs du document original peuvent subsister.</small>');
-        if (latex.querySelector('.chapter-plan')) {
-          const notice=latex.firstElementChild.lastElementChild;
-          notice.hidden=true;
-          format.title=notice.textContent;
-        }
-        if (CSS.highlights) import('/latex/highlights.mjs').then(({enableHighlights})=>enableHighlights(latex,id,announce)).catch(()=>announce('Surlignage indisponible'));
+        format.title=await prepareTranscript(latex,available,doc.numPages,id,announce);
       } catch(error) {
         style.remove();
         announce('Transcription indisponible. Réessayez.');
@@ -220,11 +217,13 @@ try {
       window.frameElement.setAttribute('data-latex','');
       latex.hidden=false;
       format.textContent='PDF';
-      if (page!==viewer.currentPageNumber) {
-        page=viewer.currentPageNumber;
-        latex.scrollTop=latex.children[page-1].offsetTop;
-      }
+      if (page!==viewer.currentPageNumber) withinPage=0;
+      page=viewer.currentPageNumber;
+      const section=latex.children[page-1];
+      latex.scrollTop=section.offsetTop+Math.min(withinPage,section.offsetHeight-10);
     } else {
+      latex.onscroll();
+      withinPage=Math.max(0,latex.scrollTop-latex.children[page-1].offsetTop);
       latex.hidden=true;
       window.frameElement.removeAttribute('data-latex');
       pages.inert=false;
@@ -240,7 +239,7 @@ try {
     if (current!==page) {page=current;update()}
   };
   latex.onclick=async event=>{
-    const button=event.target.closest('button');
+    const button=event.target.closest('.equation button');
     if (!button) return;
     try {
       await navigator.clipboard.writeText(button.parentElement.querySelector('annotation').textContent);
