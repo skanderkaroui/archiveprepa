@@ -915,7 +915,7 @@
 			return;
 
 		// Reuse the subject list so disclosure state and search survive reader switches.
-		var reader, handle, pin, workspace, closeReader, origin, hoverTimer;
+		var reader, handle, pin, workspace, panePicker, closeReader, origin, hoverTimer;
 		var filePattern = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/;
 		function expandShelf(open, pinned) {
 			clearTimeout(hoverTimer);
@@ -934,11 +934,13 @@
 		}
 
 		function syncPaneMarkers() {
+			panePicker.prop('hidden', !workspace.hasClass('split'));
 			$main.find('.reading-current, [data-pane]').removeClass('reading-current').removeAttr('aria-current data-pane');
 			workspace.find('.reader-pane').each(function() {
 				var pane = $(this), file = pane.data('file');
 				var number = pane.is(':first-child') !== workspace.hasClass('reversed') ? '1' : '2';
-				pane.find('.pane-title').attr('aria-label', 'Volet ' + number + ' : ' + file.title);
+				panePicker.find('button').eq(number - 1).attr('aria-pressed', String(pane.hasClass('selected')));
+				pane.find('.pane-title').attr({ 'data-number': number, 'aria-label': 'Volet ' + number + ' : ' + file.title });
 				pane.find('.pane-close').attr('aria-label', 'Fermer le volet ' + number + ' : ' + file.title);
 				if (!file.link) return;
 				var row = $(file.link);
@@ -967,6 +969,10 @@
 			$searchContainers.appendTo($body);
 			reader = $('<section class="reader" aria-label="Lecture"><header><button type="button" aria-label="Quitter la lecture">‹</button><strong></strong></header><div class="reader-pages"></div></section>').appendTo($body);
 			workspace = reader.find('.reader-pages');
+			panePicker = $('<div class="pane-picker" role="group" aria-label="Ouvrir dans le volet" hidden>Ouvrir dans le volet <button type="button" aria-label="Volet 1">1</button><button type="button" aria-label="Volet 2">2</button></div>').insertBefore($main);
+			panePicker.on('click', 'button', function() {
+				selectPane(workspace.find('.pane-title[data-number="' + this.textContent + '"]').closest('.reader-pane'));
+			});
 			closeReader = reader.find('button').addClass('reader-back');
 			var split = $('<button type="button" class="reader-split" title="Partager la vue" aria-label="Partager la vue"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="8" height="16" rx="2"/><rect x="14" y="4" width="8" height="16" rx="2"/></svg></button>').appendTo(reader.find('header'));
 			var swap = $('<button hidden type="button" class="reader-swap" title="Permuter les volets" aria-label="Permuter les volets"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg></button>').insertAfter(split);
