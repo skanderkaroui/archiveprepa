@@ -25,6 +25,7 @@ const result=Promise.race([startup,failure]).catch(error=>({error}));
 <link rel="stylesheet" href="/pdfjs/pdf_viewer.css">
 <style>
 body{margin:0;background:#202124;color:white;font:14px system-ui}#pages{position:absolute;inset:0 0 44px;overflow:auto;overscroll-behavior:contain}footer{position:fixed;bottom:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center;gap:12px}button,a{display:grid;place-items:center;font:inherit;color:inherit;border:none;background:none;cursor:pointer;min-width:44px;height:44px;text-decoration:none}button{font-size:21px}button:hover,a:hover{background:#ffffff20}output{font-variant-numeric:tabular-nums}#status{text-align:center;margin-top:30vh}
+#pages { touch-action:pan-x pan-y }
 #pages.whole { inset:8px 16px 52px }
 footer a { position:relative; border-radius:9px }
 footer a::before { right:0 }
@@ -167,10 +168,31 @@ try {
       announce('Formule copiée');
     } catch { announce('Copie impossible') }
   };
+  function zoomPDF(scale,origin) {
+    pages.classList.remove('whole');
+    viewer.updateScale({scaleFactor:Math.min(5,Math.max(.1,scale))/viewer.currentScale,origin,drawingDelay:100});
+  }
+  pages.addEventListener('wheel',event=>{
+    if (!(event.ctrlKey||event.metaKey)||fit.disabled) return;
+    event.preventDefault();
+    activatePane();
+    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?pages.clientHeight:1);
+    zoomPDF(viewer.currentScale*Math.exp(-Math.sign(delta)*Math.min(.25,Math.abs(delta)*.01)),[event.clientX,event.clientY]);
+  },{passive:false});
+  let pinchScale;
+  function pinch(event) {
+    const [a,b]=event.touches;
+    if (event.touches.length!==2||fit.disabled) {pinchScale=null;return}
+    event.preventDefault();
+    const distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    if (!distance) return;
+    if (!pinchScale) pinchScale=viewer.currentScale/distance;
+    else zoomPDF(distance*pinchScale,[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2]);
+  }
+  for (const type of ['touchstart','touchmove','touchend','touchcancel']) pages.addEventListener(type,pinch,{passive:false});
   [out,plus].forEach((button,i)=>button.onclick=()=>{
     if (latex.hidden) {
-      pages.classList.remove('whole');
-      viewer.currentScale=Math.min(5,Math.max(.1,viewer.currentScale*(i?1.2:1/1.2)));
+      zoomPDF(viewer.currentScale*(i?1.2:1/1.2));
     }
     else {
       size=Math.min(32,Math.max(13,size+(i?2:-2)));
