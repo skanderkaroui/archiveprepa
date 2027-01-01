@@ -1,0 +1,98 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\begin{document}
+\section*{IPEIT 2018-2019 : Intégration sur un intervalle quelconque}
+\subsection*{Exercice 1}
+1. Étudier la convergence des intégrales suivantes :
+\[(1)\quad\int_0^1\frac{dt}{(1-t)\sqrt t}\]
+\[(2)\quad\int_0^{+\infty}\ln t\,e^{-t}\,dt\]
+\[(3)\quad\int_{2/\pi}^{+\infty}-\ln\left(\cos\left(\frac1t\right)\right)dt\]
+\[(4)\quad\int_1^{+\infty}e^{-\sqrt{\ln t}}\,dt\]
+\[(5)\quad\int_0^{+\infty}\frac{\ln t}{\sqrt{t^3+1}}\,dt\]
+\[(6)\quad\int_{-1}^1\frac{dt}{\sqrt{1-t^6}}\]
+\[(7)\quad\int_1^{+\infty}\frac{e^{\sin t}}{t}\,dt\]
+\[(8)\quad\int_0^{+\infty}\ln\left(\frac{1+t^2}{1+t^3}\right)dt\]
+\[(9)\quad\int_0^{+\infty}\frac{\sin t}{\sqrt t+\cos t}\,dt\]
+
+2. Donner une condition nécessaire et suffisante sur les réels \(\alpha\) et \(\beta\) pour que les intégrales suivantes soient convergentes :
+\[(1)\quad\int_0^{+\infty}\frac{t^\alpha}{1+t^\beta}\,dt\]
+\[(2)\quad\int_0^1\frac{t^\alpha-1}{\ln t}\,dt\]
+\[(3)\quad\int_0^{+\infty}\frac{t-\sin t}{t^\alpha}\,dt\]
+\[(4)\quad\int_0^{+\infty}\frac{(t+1)^\alpha-t^\alpha}{t^\beta}\,dt\]
+\subsection*{Exercice 2}
+1. Déterminer l'ensemble \(I\) des réels \(x\) pour lesquels l'intégrale \(\int_0^{+\infty}t^{x-1}e^{-t}\,dt\) est convergente.
+
+Pour \(x\in I\), on note \(\Gamma(x)=\int_0^{+\infty}t^{x-1}e^{-t}\,dt\).
+
+2. Montrer que pour tout \(x\in I\), \(\Gamma(x+1)=x\Gamma(x)\). En déduire la valeur de \(\Gamma(n)\), pour \(n\in\mathbb N^*\).
+
+3. Prouver que \(\Gamma(\frac12)=2\int_0^{+\infty}e^{-t^2}\,dt\).
+\subsection*{Exercice 3}
+Soient \(a\) et \(b\) deux réels strictement positifs.
+
+1. Montrer que la fonction \(x\mapsto\frac{e^{-ax}-e^{-bx}}{x}\) est intégrable sur \(]0,+\infty[\). On pose
+\[I=\int_0^{+\infty}\frac{e^{-ax}-e^{-bx}}{x}\,dx.\]
+2. Montrer que pour tout \(\varepsilon>0\),
+\[\int_\varepsilon^{+\infty}\frac{e^{-ax}-e^{-bx}}{x}\,dx=\int_{\varepsilon a}^{\varepsilon b}\frac{e^{-x}}{x}\,dx.\]
+3. En déduire que \(I=\ln\left(\frac ba\right)\).
+\subsection*{Exercice 4}
+On considère \(I=\int_0^{\pi/2}\ln(\sin t)\,dt\) et \(J=\int_0^{\pi/2}\ln(\cos t)\,dt\).
+
+1. Montrer que les intégrales \(I\) et \(J\) sont convergentes et que \(I=J\).
+
+2. Montrer que \(I+J=I+c\), où \(c\) est une constante à calculer.
+
+3. En déduire les valeurs de \(I\) et \(J\).
+\subsection*{Exercice 5}
+Pour \(x>0\), on pose
+\[F(x)=\int_x^{+\infty}\frac{e^{-t}}t\,dt.\]
+1. Montrer que \(F(x)\) est bien définie pour tout \(x>0\).
+
+2. Établir que \(F\) est de classe \(C^1\) sur \(\mathbb R_+^*\) et calculer \(F'(x)\).
+
+3. Montrer que \(\lim_{x\to+\infty}xF(x)=0\) et \(\lim_{x\to0}xF(x)=0\).
+
+4. Montrer que l'intégrale \(\int_0^{+\infty}F(x)\,dx\) converge et calculer sa valeur.
+\subsection*{Exercice 6}
+1. Montrer que \(\int_2^x\frac{dt}{\ln t}\underset{x\to+\infty}{\sim}\frac{x}{\ln x}\).
+
+2. Montrer que \(\int_1^x\frac{dt}{\sqrt{t+\sqrt t}}\underset{x\to+\infty}{\sim}2\sqrt x\).
+
+3. (a) Montrer que \(\int_x^{+\infty}e^{-t^2}\,dt\underset{x\to+\infty}{\sim}\frac{e^{-x^2}}{2x}\).
+
+(b) En déduire la limite de \(\left(\int_a^b e^{-nt^2}\,dt\right)^{1/n}\) lorsque \(n\) tend vers \(+\infty\), avec \(0<a<b\).
+\subsection*{Exercice 7}
+Montrer que les intégrales suivantes sont convergentes et les calculer :
+\[(1)\quad\int_0^{+\infty}\frac{dt}{(t+1)\sqrt[3]{t}}\]
+\[(2)\quad\int_0^{+\infty}\frac{\sqrt{1+t}-1}{t(1+t)}\,dt\]
+\[(3)\quad\int_0^{\pi/2}\sin(t)\ln(\sin t)\,dt\]
+\[(4)\quad\int_1^{+\infty}\frac{dt}{\operatorname{sh}t}\]
+\[(5)\quad\int_0^{+\infty}\ln\left(1+\frac1{t^2}\right)dt\]
+\[(6)\quad\int_0^{+\infty}\frac{\ln t}{(t+1)^2}\,dt\]
+\[(7)\quad\int_{-\infty}^{+\infty}\frac{dt}{(t^2+1)(1+it)}\]
+\[(8)\quad\int_0^{+\infty}\sin(t)e^{-at}\,dt\]
+\textit{Annotation manuscrite pour (8) : \(a>0\).}
+\subsection*{Exercice 8}
+Soit \(f\) une fonction continue, positive, décroissante et intégrable sur \(\mathbb R_+\).
+
+1. Montrer que \(\lim_{x\to+\infty}\int_x^{2x}f(t)\,dt=0\).
+
+2. En déduire que \(f(x)\underset{x\to+\infty}{=}o\left(\frac1x\right)\).
+
+3. Le résultat est-il vrai si \(f\) n'est plus supposée décroissante ?
+
+4. Réciproquement, une fonction continue, positive, décroissante sur \(\mathbb R_+\), négligeable devant \(\frac1x\) au voisinage de \(+\infty\), est-elle nécessairement intégrable sur \(\mathbb R_+\) ?
+\subsection*{Exercice 9}
+1. À l'aide d'une intégration par parties, montrer que :
+\[\int_1^x\frac{e^t}{t^3}\,dt\underset{x\to+\infty}{\sim}\frac{e^x}{x^3}.\]
+2. En déduire qu'au voisinage de \(+\infty\), on a :
+\[\int_1^x\frac{e^t}t\,dt=\frac{e^x}x+\frac{e^x}{x^2}+\frac{2e^x}{x^3}+o\left(\frac{e^x}{x^3}\right).\]
+\section*{IPEIN : Intégration}
+\subsection*{Exercice 4}
+1-a. Montrer que l'intégrale \(I=\int_0^1\frac{\ln(x)}{1+x^2}\,dx\) converge.
+
+1-b. À l'aide d'un changement de variable, montrer que \(I=-\int_1^{+\infty}\frac{\ln(x)}{1+x^2}\,dx\).
+
+2. En déduire la valeur de \(J=\int_0^{+\infty}\frac{\ln(x)}{a^2+x^2}\,dx\), où \(a\) est un réel strictement positif.
+\end{document}
