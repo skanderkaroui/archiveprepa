@@ -917,6 +917,26 @@
 		// Reuse the subject list so disclosure state and search survive reader switches.
 		var reader, handle, pin, workspace, panePicker, closeReader, origin, hoverTimer;
 		var filePattern = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/;
+		var warmTimer, viewerWarmed = false;
+		function warmReader(id) {
+			clearTimeout(warmTimer);
+			var connection = navigator.connection;
+			if (!window.readerFiles?.[id] || connection?.saveData || /2g|3g/.test(connection?.effectiveType)) return;
+			warmTimer = setTimeout(function() {
+				if (document.hidden) return;
+				if (window.readerPreviews[id]) new Image().src = window.readerPreviews[id];
+				if (viewerWarmed || document.querySelector('iframe[data-pdf][srcdoc]')) return;
+				viewerWarmed = true;
+				// Warm shared code only. Hovering never downloads a PDF.
+				['pdf.min.mjs', 'pdf_viewer.mjs', 'pdf_viewer.css'].forEach(function(file) {
+					fetch('/pdfjs/' + file, { priority: 'low' }).then(function(r) { return r.blob(); }).catch(function() {});
+				});
+			}, 160);
+		}
+		$main.on('mouseenter focusin', 'a[href]', function() {
+			warmReader((this.href.match(filePattern) || [])[1]);
+		}).on('mouseleave focusout', 'a[href]', function() { clearTimeout(warmTimer); });
+
 		function expandShelf(open, pinned) {
 			clearTimeout(hoverTimer);
 			if (open) $body.addClass('shelf-used');
@@ -1406,6 +1426,7 @@
 
 				function hidePreview() {
 					clearTimeout(previewTimer);
+					clearTimeout(warmTimer);
 					previewItem = null;
 					preview.hidden = true;
 					preview.removeAttribute('src');
@@ -1432,6 +1453,7 @@
 					var match = item.href && item.href.match(/^https:\/\/(?:drive|docs)\.google\.com\/(?:[^?]*\/d\/|open\?id=)([\w-]+)/);
 					var id = item.driveId || (match && match[1]);
 					if (!id) return;
+					warmReader(id);
 					var delay = switching ? 45 : 120;
 					if (pointer) delay = switching ? 15 : 50;
 					previewTimer = setTimeout(function() {
