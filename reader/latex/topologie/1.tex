@@ -1,0 +1,45 @@
+\section*{Chapitre 3 : Topologie des espaces vectoriels normés}
+
+\section*{1.3 Définitions}
+
+\subsection*{Définition 1.3}
+
+Soit \(E\) un \(\mathbb{K}\)-espace vectoriel. Une application \(N : E \to \mathbb{R}_+\) est dite une norme sur \(E\) si elle vérifie:
+
+a. \(N(x) = 0 \Leftrightarrow x = 0\)
+
+b. \(N(\lambda x) = |\lambda|N(x), \quad \forall x \in E, \forall \lambda \in \mathbb{K}.\)
+
+c. \(N(x + y) \le N(x) + N(y), \quad \forall x, y \in E.\)
+
+On note souvent \(N(x)\) par \(\|x\|\). L’espace \((E, \|\ \|)\) est dite un \(\mathbb{K}\)-espace vectoriel normé.
+
+\subsection*{Définition 2.3}
+
+Soit \((E, \|\ \|)\) un \(\mathbb{K}\)-espace vectoriel normé.
+
+a. La distance entre deux points \(x\) et \(y\) de \(E\) est définie par \(d(x,y) = \|x-y\|\).
+
+b. La distance entre un point \(x\) de \(E\) et une partie non vide \(A\) de \(E\) est définie par
+
+\[d(x,A) = \inf_{y \in A}\|x-y\|.\]
+
+\subsection*{Définition 3.3}
+
+Deux normes \(N_1\) et \(N_2\) sur un \(\mathbb{K}\)-espace vectoriel sont équivalentes si
+
+\[\exists \alpha, \beta > 0 \;\Big|\; \alpha N_1(x) \le N_2(x) \le \beta N_1(x), \quad \forall x \in E.\]
+
+\subsection*{Définition 4.3}
+
+Soit \((E, \|\ \|)\) est dite un \(\mathbb{K}\)-espace vectoriel normé. On appelle
+
+a. Boule ouverte de centre \(a \in E\) et de rayon \(r > 0\) l’ensemble
+
+\[B_0(o,r) = \{x \in E|, \quad \|x-a\| < r\}.\]
+
+b. Boule fermée de centre \(a \in E\) et de rayon \(r > 0\) l’ensemble
+
+\[B_f(o,r) = \{x \in E|, \quad \|x-a\| \le r\}.\]
+
+\subsection*{Définition 5.3}

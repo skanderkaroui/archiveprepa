@@ -915,7 +915,7 @@
 			return;
 
 		// Reuse the subject list so disclosure state and search survive reader switches.
-		var reader, handle, pin, workspace, closeReader, origin, hoverTimer;
+		var reader, handle, pin, workspace, panePicker, closeReader, origin, hoverTimer;
 		var filePattern = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/;
 		function expandShelf(open, pinned) {
 			clearTimeout(hoverTimer);
@@ -934,11 +934,13 @@
 		}
 
 		function syncPaneMarkers() {
+			panePicker.prop('hidden', !workspace.hasClass('split'));
 			$main.find('.reading-current, [data-pane]').removeClass('reading-current').removeAttr('aria-current data-pane');
 			workspace.find('.reader-pane').each(function() {
 				var pane = $(this), file = pane.data('file');
 				var number = pane.is(':first-child') !== workspace.hasClass('reversed') ? '1' : '2';
-				pane.find('.pane-title').attr('aria-label', 'Volet ' + number + ' : ' + file.title);
+				panePicker.find('button').eq(number - 1).attr('aria-pressed', String(pane.hasClass('selected')));
+				pane.find('.pane-title').attr({ 'data-number': number, 'aria-label': 'Volet ' + number + ' : ' + file.title });
 				pane.find('.pane-close').attr('aria-label', 'Fermer le volet ' + number + ' : ' + file.title);
 				if (!file.link) return;
 				var row = $(file.link);
@@ -948,6 +950,7 @@
 		}
 
 		function selectPane(pane) {
+			if (workspace.hasClass('split') && $body.hasClass('shelf-open')) clearTimeout(hoverTimer);
 			var file = pane.data('file');
 			origin = file.link;
 			workspace.find('.reader-pane').removeClass('selected').find('.pane-title').attr('aria-pressed', 'false');
@@ -967,6 +970,10 @@
 			$searchContainers.appendTo($body);
 			reader = $('<section class="reader" aria-label="Lecture"><header><button type="button" aria-label="Quitter la lecture">‹</button><strong></strong></header><div class="reader-pages"></div></section>').appendTo($body);
 			workspace = reader.find('.reader-pages');
+			panePicker = $('<div class="pane-picker" role="group" aria-label="Ouvrir dans le volet" hidden>Ouvrir dans le volet <button type="button" aria-label="Volet 1">1</button><button type="button" aria-label="Volet 2">2</button></div>').insertBefore($main);
+			panePicker.on('click', 'button', function() {
+				selectPane(workspace.find('.pane-title[data-number="' + this.textContent + '"]').closest('.reader-pane'));
+			});
 			closeReader = reader.find('button').addClass('reader-back');
 			var split = $('<button type="button" class="reader-split" title="Partager la vue" aria-label="Partager la vue"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="8" height="16" rx="2"/><rect x="14" y="4" width="8" height="16" rx="2"/></svg></button>').appendTo(reader.find('header'));
 			var swap = $('<button hidden type="button" class="reader-swap" title="Permuter les volets" aria-label="Permuter les volets"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg></button>').insertAfter(split);
@@ -1008,7 +1015,7 @@
 				if (e.type === 'keydown' && !delta && e.key !== 'Enter') return;
 				e.preventDefault();
 				resizePane(delta ? Number(this.getAttribute('aria-valuenow')) + delta : 50);
-			}).on('click', '.pane-title', function() {
+			}).on('click', '.pane-title, .drive-format', function() {
 				selectPane($(this).closest('.reader-pane'));
 			}).on('click', '.pane-close', function() {
 				$(this).closest('.reader-pane').remove();
@@ -1108,6 +1115,20 @@
 			selectPane(pane);
 			var pages = pane.find('.pane-content');
 			var local = window.readerFiles && window.readerFiles.includes(id);
+			pane.find('.drive-format').remove();
+			if (!local) {
+				var excerpt = {
+					'18Y4J_SdjlUlRkzVeUoocScIfilHKjEFS': ['integration.html#ipeit', 'Exercices 1 à 9'],
+					'1THGXvgry-s1JEUKayu3JePImCaxuahB0': ['integration.html#ipein', 'Exercice 4']
+				}[id];
+				var bar = $('<div class="drive-format"></div>').appendTo(pane);
+				if (excerpt) {
+					$('<a target="_blank" rel="noopener">LaTeX ↗</a>').attr('href', excerpt[0]).appendTo(bar);
+					bar.append($('<span>').text(excerpt[1]));
+				} else {
+					bar.append('<button type="button" disabled>LaTeX</button><span>Transcription indisponible</span>');
+				}
+			}
 			var current = pages.children(':not([inert])');
 			var pending = pages.children('[inert]');
 			if (current.attr('data-pdf') === id) {

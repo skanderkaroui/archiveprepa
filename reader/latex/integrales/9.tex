@@ -1,0 +1,49 @@
+Etude en \(+\infty\). D’après un théorème de croissances comparées, \(t^2\times t^{x-1}e^{-t}\underset{t\to+\infty}{\to}0\) et donc \(t^{x-1}e^{-t}\underset{t\to+\infty}{=}o\left(\frac{1}{t^2}\right)\). On en déduit que la fonction \(f\) est intégrable sur un voisinage de \(+\infty\).
+
+Etude en \(0\). \(t^{x-1}e^{-t}\underset{t\to+\infty}{\sim}t^{x-1}\) et donc la fonction \(f\) est intégrable sur un voisinage de \(0\) si et seulement si \(x-1>-1\) ce qui équivaut à \(x>0\).
+
+Finalement, \(\Gamma(x)\) existe si et seulement si \(x>0\).
+
+\[\forall x>0,\quad \Gamma(x)=\int_0^{+\infty}t^{x-1}e^{-t}\,\mathrm dt.\]
+
+\subsection*{2) Relation fonctionnelle.}
+
+Soit \(x>0\). Soient \(a\) et \(A\) deux réels tels que \(0<a<A\). Les deux fonctions \(t\mapsto t^x\) et \(t\mapsto-e^{-t}\) sont de classe \(C^1\) sur le segment \([a,A]\). On peut donc effectuer une intégration par parties et on obtient
+
+\[\int_a^A t^xe^{-t}\,\mathrm dt=\left[-t^xe^{-t}\right]_a^A+x\int_a^A t^{x-1}e^{-t}\,\mathrm dt=-A^xe^{-A}+a^xe^{-a}+x\int_a^A t^{x-1}e^{-t}\,\mathrm dt\]
+
+Puisque \(x>0\) et donc \(x+1>0\), quand \(a\) tend vers \(0\) et \(A\) tend vers \(+\infty\), on obtient \(\Gamma(x+1)=x\Gamma(x)\).
+
+\[\forall x>0,\quad \Gamma(x+1)=x\Gamma(x).\]
+
+\subsection*{3) Quelques valeurs.}
+
+• En particulier, pour tout entier naturel \(n\geqslant 2\), \(\Gamma(n)=(n-1)\Gamma(n-1)\). De plus, \(\Gamma(1)=\int_0^{+\infty}e^{-t}\,\mathrm dt=\left[-e^{-t}\right]_0^{+\infty}=1\).
+
+Par récurrence, on obtient alors
+
+\[\forall n\in\mathbb N^*,\quad \Gamma(n)=(n-1)!.\]
+
+• Calculons aussi \(\Gamma\left(\frac{1}{2}\right)\). On pose \(u=\sqrt t\) et donc \(t=u^2\) et \(\mathrm dt=2u\,\mathrm du\) et on obtient
+
+\[\Gamma\left(\frac{1}{2}\right)=\int_0^{+\infty}\frac{e^{-t}}{\sqrt t}\,\mathrm dt=\int_0^{+\infty}\frac{e^{-u^2}}{u}\,2u\,\mathrm du=2\int_0^{+\infty}e^{-u^2}\,\mathrm du=\sqrt{\pi}\ \text{(intégrale de Gauss).}\]
+
+\[\Gamma\left(\frac{1}{2}\right)=\sqrt{\pi}.\]
+
+La relation fonctionnelle du 2) permet encore d’écrire : \(\forall n\in\mathbb N^*,\ \Gamma\left(n+\frac{1}{2}\right)=\left(n-\frac{1}{2}\right)\Gamma\left(n-\frac{1}{2}\right)\) et donc pour \(n\in\mathbb N^*\),
+
+\[\Gamma\left(n+\frac{1}{2}\right)=\frac{2n-1}{2}\times\frac{2n-3}{2}\times\ldots\times\frac{1}{2}\times\Gamma\left(\frac{1}{2}\right)=\frac{(2n)\times(2n-1)\times\ldots\times3\times2}{2^n(2n)\times(2n-2)\times\ldots\times2}\sqrt{\pi}=\frac{(2n)!\sqrt{\pi}}{2^{2n}n!},\]
+
+ce qui reste vrai quand \(n=0\).
+
+\[\forall n\in\mathbb N,\quad \Gamma\left(n+\frac{1}{2}\right)=\frac{(2n)!\sqrt{\pi}}{2^{2n}n!}.\]
+
+\subsection*{4) Continuité.}
+
+Soient \(a\) et \(A\) deux réels tels que \(0<a<A\). Soit \(\Phi:\begin{array}{ccc}[a,A]\times]0,+\infty[&\to&\mathbb R\\(x,t)&\mapsto&t^{x-1}e^{-t}\end{array}\) de sorte que pour tout \(x\in[a,A]\), \(\Gamma(x)=\int_0^{+\infty}\Phi(x,t)\,\mathrm dt\).
+
+• Pour chaque \(x\in[a,A]\), la fonction \(t\mapsto\Phi(x,t)\) est continue par morceaux sur \(]0,+\infty[\),
+
+• pour chaque \(t\in]0,+\infty[\), la fonction \(x\mapsto\Phi(x,t)\) est continue sur \([a,A]\),
+
+• Soit \((x,t)\in[a,A]\times]0,+\infty[\). Si \(0<t\leqslant 1\), alors \(|t^{x-1}e^{-t}|=t^{x-1}e^{-t}\leqslant t^{a-1}e^{-t}\) et si \(t\geqslant 1\), \(|t^{x-1}e^{-t}|\leqslant t^{A-1}e^{-t}\). On en déduit que

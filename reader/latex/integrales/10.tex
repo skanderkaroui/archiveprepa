@@ -1,0 +1,61 @@
+\[\forall(x,t)\in[a,A]\times]0,+\infty[,\quad |\Phi(x,t)|\leqslant\begin{cases}t^{a-1}e^{-t}&\text{si }t<1\\t^{A-1}e^{-t}&\text{si }t\geqslant 1\end{cases}=\varphi_0(t).\]
+
+D’après le 1), la fonction \(\varphi_0\) est continue par morceaux et intégrable sur \(]0,+\infty[\).
+
+D’après le théorème de continuité des intégrales à paramètres, la fonction \(\Gamma\) est continue sur \([a,A]\). Ceci étant vrai pour tous réels \(a\) et \(A\) tels que \(0<a<A\), on a montré que
+
+La fonction \(\Gamma\) est continue sur \(]0,+\infty[\).
+
+\subsection*{5) Dérivation.}
+
+\subsection*{5-a) Dérivée première.}
+
+On reprend les notations de 4).
+
+• Pour chaque \(x\) de \([a,A]\), la fonction \(t\mapsto\Phi(x,t)\) est continue par morceaux et intégrable sur \(]0,+\infty[\).
+
+• La fonction \(\Phi\) admet sur \([a,A]\times]0,+\infty[\) une dérivée partielle par rapport à sa première variable \(x\) définie par
+
+\[\forall(x,t)\in[a,A]\times]0,+\infty[,\quad \frac{\partial\Phi}{\partial x}(x,t)=(\ln t)t^{x-1}e^{-t}.\]
+
+De plus,
+
+– pour chaque \(x\) de \([a,A]\), la fonction \(t\mapsto\frac{\partial\Phi}{\partial x}(x,t)\) est continue par morceaux sur \(]0,+\infty[\),
+
+– pour chaque \(t\in]0,+\infty[\), la fonction \(x\mapsto\frac{\partial\Phi}{\partial x}(x,t)\) est continue sur \([a,A]\),
+
+– pour chaque \((x,t)\in[a,A]\times]0,+\infty[\), \(\left|\frac{\partial\Phi}{\partial x}(x,t)\right|\leqslant\begin{cases}|\ln t|t^{a-1}e^{-t}&\text{si }t<1\\|\ln t|t^{A-1}e^{-t}&\text{si }t\geqslant 1\end{cases}=\varphi_1(t)\).
+
+Vérifions alors l’intégrabilité de la fonction \(\varphi_1\) sur \(]0,+\infty[\). Pour cela, pour \(\alpha>0\) donné, vérifions l’intégrabilité de la fonction \(t\mapsto(\ln t)t^{\alpha-1}e^{-t}\) sur \(]0,+\infty[\). Cette fonction est
+
+∗ continue par morceaux sur \(]0,+\infty[\),
+
+∗ négligeable en \(+\infty\) devant \(\frac{1}{t^2}\) d’après un théorème de croissances comparées,
+
+∗ négligeable en \(0\) devant \(t^{-1+\frac{\alpha}{2}}\) avec \(-1+\frac{\alpha}{2}>-1\) car \(t^{1-\frac{\alpha}{2}}\times(\ln t)t^{\alpha-1}e^{-t}\underset{t\to0}{\sim}t^{\alpha/2}(\ln t)\underset{t\to0}{\to}0\) d’après un théorème de croissances comparées.
+
+On en déduit que la fonction \(t\mapsto(\ln t)t^{\alpha-1}e^{-t}\) est intégrable sur \(]0,+\infty[\) et il en est de même de la fonction \(\varphi_1\).
+
+D’après le théorème de dérivation des intégrales à paramètres (théorème de Leibniz), la fonction \(\Gamma\) est de classe \(C^1\) sur \([a,A]\) et sa dérivée s’obtient par dérivation sous le signe somme. Ceci étant vrai pour tous réels \(a\) et \(A\) tels que \(0<a<A\), on a montré que
+
+La fonction \(\Gamma\) est de classe \(C^1\) sur \(]0,+\infty[\) et \(\forall x>0,\ \Gamma'(x)=\int_0^{+\infty}(\ln t)t^{x-1}e^{-t}\,\mathrm dt\).
+
+\subsection*{b) Dérivées successives.}
+
+• Pour chaque \(x\) de \([a,A]\), la fonction \(t\mapsto\Phi(x,t)\) est continue par morceaux et intégrable sur \(]0,+\infty[\).
+
+• La fonction \(\Phi\) admet sur \([a,A]\times]0,+\infty[\) des dérivées partielles à tout ordre par rapport à sa première variable \(x\) définies par
+
+\[\forall k\in\mathbb N^*,\quad \forall(x,t)\in[a,A]\times]0,+\infty[,\quad \frac{\partial^k\Phi}{\partial x^k}(x,t)=(\ln t)^kt^{x-1}e^{-t}.\]
+
+De plus, pour chaque \(k\in\mathbb N^*\),
+
+– pour chaque \(x\) de \([a,A]\), la fonction \(t\mapsto\frac{\partial^k\Phi}{\partial x^k}(x,t)\) est continue par morceaux sur \(]0,+\infty[\),
+
+– pour chaque \(t\in]0,+\infty[\), la fonction \(x\mapsto\frac{\partial^k\Phi}{\partial x^k}(x,t)\) est continue sur \([a,A]\),
+
+– pour chaque \((x,t)\in[a,A]\times]0,+\infty[\), \(\left|\frac{\partial^k\Phi}{\partial x^k}(x,t)\right|\leqslant\begin{cases}|\ln t|^kt^{a-1}e^{-t}&\text{si }t<1\\|\ln t|^kt^{A-1}e^{-t}&\text{si }t\geqslant 1\end{cases}=\varphi_k(t)\).
+
+Enfin, les fonctions \(\varphi_k\), \(k\in\mathbb N^*\), sont intégrables sur \(]0,+\infty[\) pour les mêmes raisons que la fonction \(\varphi_1\).
+
+D’après une généralisation du théorème de dérivation des intégrales à paramètres, la fonction \(\Gamma\) est de classe \(C^\infty\) sur \([a,A]\) et ses dérivées successives s’obtiennent par dérivation sous le signe somme. Ceci étant vrai pour tous réels \(a\) et \(A\) tels que \(0<a<A\), on a montré que

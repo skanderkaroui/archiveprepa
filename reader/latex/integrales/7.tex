@@ -1,0 +1,53 @@
+et puisque \(\lim_{x\to+\infty}e^{-x^2}=0\), on a montré que
+
+\[\lim_{x\to+\infty}F(x)=0.\]
+
+5) Pour \(x>0\), on a \(\int_0^x e^{-t^2}\,\mathrm dt\geqslant 0\) et donc d’après la question 3),
+
+\[\int_0^x e^{-t^2}\,\mathrm dt=\sqrt{G(x)}=\sqrt{\frac{\pi}{4}-F(x)}.\]
+
+La question 4) permet alors d’affirmer que \(\lim_{x\to+\infty}G(x)=\frac{\sqrt{\pi}}{2}\) et donc que
+
+\[\int_0^{+\infty}e^{-t^2}\,\mathrm dt=\frac{\sqrt{\pi}}{2}.\]
+
+\subsection*{Exercice 5.}
+
+Existence et calcul de \(\int_0^{+\infty}e^{-t^2}\operatorname{ch}(2tx)\,\mathrm dt\).
+
+\subsection*{Solution 5.}
+
+Pour \(x\in\mathbb R\), posons \(F(x)=\int_0^{+\infty}e^{-t^2}\operatorname{ch}(2tx)\,\mathrm dt\).
+
+1) Soit \(x\in\mathbb R\). La fonction \(t\mapsto e^{-t^2}\operatorname{ch}(2tx)\) est continue sur \([0,+\infty[\). De plus, pour tout \(t\geqslant 0\),
+
+\[\operatorname{ch}(2tx)=\frac{e^{2tx}+e^{-2tx}}{2}\leqslant e^{2t|x|}\]
+
+et donc
+
+\[\left|t^2e^{-t^2}\operatorname{ch}(2tx)\right|\leqslant t^2e^{-t^2+2t|x|}\underset{t\to+\infty}{=}o(1),\]
+
+d’après un théorème de croissances comparées. Ainsi, la fonction \(t\mapsto e^{-t^2}\operatorname{ch}(2tx)\) est négligeable devant \(\frac{1}{t^2}\) en \(+\infty\) et est donc intégrable sur un voisinage de \(+\infty\). Finalement, la fonction \(t\mapsto e^{-t^2}\operatorname{ch}(2tx)\) est intégrable sur \([0,+\infty[\). On en déduit que la fonction \(F\) est définie sur \(\mathbb R\). De plus, il est clair que \(F\) est paire.
+
+2) Soit \(A>0\). Soit
+
+\[f:\begin{array}{ccc}[-A,A]\times[0,+\infty[&\to&\mathbb R\\(x,t)&\mapsto&e^{-t^2}\operatorname{ch}(2tx)\end{array}\]
+
+de sorte que pour tout \(x\in[-A,A]\), \(F(x)=\int_0^{+\infty}f(x,t)\,\mathrm dt\).
+
+• On sait déjà que pour tout \(x\in[-A,A]\), la fonction \(t\mapsto f(x,t)\) est continue par morceaux et intégrable sur \([0,+\infty[\).
+
+• La fonction \(f\) admet sur \([-A,A]\times[0,+\infty[\) une dérivée partielle par rapport à sa première variable \(x\) définie par :
+
+\[\forall(x,t)\in[-A,A]\times[0,+\infty[,\quad \frac{\partial f}{\partial x}(x,t)=2te^{-t^2}\operatorname{sh}(tx).\]
+
+De plus,
+
+– pour chaque \(x\) de \([-A,A]\), la fonction \(t\mapsto\frac{\partial f}{\partial x}(x,t)\) est continue par morceaux sur \([0,+\infty[\) ;
+
+– pour chaque \(t\) de \([0,+\infty[\), la fonction \(x\mapsto\frac{\partial f}{\partial x}(x,t)\) est continue sur \([-A,A]\) ;
+
+– pour chaque \((x,t)\) de \([-A,A]\times[0,+\infty[\), \(\left|\frac{\partial f}{\partial x}(x,t)\right|=2te^{-t^2}\operatorname{sh}(2t|x|)\leqslant 2te^{-t^2}\operatorname{sh}(2At)=\varphi_1(t)\) où de plus, la fonction \(\varphi_1\) est continue par morceaux et intégrable sur \([0,+\infty[\) car négligeable en \(+\infty\) devant \(\frac{1}{t^2}\).
+
+D’après le théorème de dérivation des intégrales à paramètres (théorème de Leibniz), la fonction \(F\) est de classe \(C^1\) sur \([-A,A]\) et sa dérivée s’obtient en dérivant sous le signe somme. Ceci étant vrai pour tout \(A>0\), on a montré que la fonction \(F\) est de classe \(C^1\) sur \(\mathbb R\) et que
+
+\[\forall x\in\mathbb R,\quad F'(x)=\int_0^{+\infty}2te^{-t^2}\operatorname{sh}(2tx)\,\mathrm dt.\]

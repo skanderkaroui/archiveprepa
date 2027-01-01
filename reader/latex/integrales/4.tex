@@ -1,0 +1,37 @@
+\subsection*{Théorème 2. (passage à la limite sous le signe somme)}
+
+Soient \(I\) et \(J\) deux intervalles non vides de \(\mathbb{R}\). Soit \(f : (x,t)\mapsto f(x,t)\) une fonction définie sur \(J\times I\) à valeurs dans \(\mathbb{K}=\mathbb{R}\) ou \(\mathbb{C}\). Soit \(a\), réel ou infini, adhérent à \(J\). On suppose que
+
+• pour chaque \(x\) de \(J\), la fonction \(t\mapsto f(x,t)\) est continue par morceaux sur \(I\) ;
+
+• pour chaque \(t\) de \(I\), la fonction \(x\mapsto f(x,t)\) a une limite \(\ell(t)\) quand \(x\) tend vers \(a\) et de plus la fonction \(\ell\) est continue par morceaux sur \(I\) ;
+
+• il existe une fonction \(\varphi\), définie, continue par morceaux et intégrable sur \(I\) telle que, pour chaque \((x,t)\in J\times I\), \(|f(x,t)|\leqslant\varphi(t)\) (hypothèse de domination).
+
+Alors, la fonction \(F : x\mapsto\int_I f(x,t)\,dt\) a une limite en \(a\) et \(\lim_{x\to a}\int_I f(x,t)\,dt=\int_I\ell(t)\,dt=\int_I\lim_{x\to a}f(x,t)\,dt\).
+
+\subsection*{Démonstration.}
+
+• Si \(a\) est réel, pour \((x,t)\in(J\cup\{a\})\times I\), posons \(g(x,t)=\begin{cases}f(x,t)\text{ si }x\in J\\\ell(t)\text{ si }x=a\end{cases}\). La fonction \(g\) vérifie les hypothèses du théorème 1 sur \((J\cup\{a\})\times I\) (les inégalités \(|f(a,t)|\leqslant\varphi(t)\) étant obtenues par passage à la limite quand \(x\) tend vers \(a\)). Donc la fonction \(G : x\mapsto\int_I f(x,t)\,dt\) est continue sur \(J\cup\{a\}\) et en particulier en \(a\). Ceci montre que \(\lim_{x\to a}\int_I f(x,t)\,dt=\int_I g(a,t)\,dt=\int_I\ell(t)\,dt\).
+
+• Si par exemple \(a=+\infty\), on applique le résultat précédent à la fonction \((x,t)\mapsto f\left(\frac{1}{x},t\right)\) en \(0\) à droite.
+
+\subsection*{Exercice 3.}
+
+Déterminer \(\lim_{x\to+\infty}\int_0^{+\infty}e^{-x^2t^2}\,dt\).
+
+\subsection*{Solution 3.}
+
+Soit \(x>0\). La fonction \(t\mapsto e^{-x^2t^2}\) est continue sur \([0,+\infty[\) et négligeable en \(+\infty\) devant \(\frac{1}{t^2}\). Donc, la fonction \(F : x\mapsto\int_0^{+\infty}e^{-x^2t^2}\,dt\) est définie sur \({]}0,+\infty{[}\).
+
+Pour \((x,t)\in[1,+\infty{[}\times[0,+\infty[\), posons \(f(x,t)=e^{-x^2t^2}\) de sorte que pour tout \(x\geqslant 1\), \(F(x)=\int_0^{+\infty}f(x,t)\,dt\).
+
+• pour chaque \(x\) de \([1,+\infty[\), la fonction \(t\mapsto f(x,t)\) est continue par morceaux sur \([0,+\infty[\) ;
+
+• pour chaque \(t\) de \([0,+\infty[\), la fonction \(x\mapsto f(x,t)\) a une limite \(\ell(t)=\begin{cases}1\text{ si }t=0\\0\text{ si }t>0\end{cases}\) quand \(x\) tend vers \(+\infty\) et de plus la fonction \(\ell\) est continue par morceaux sur \([0,+\infty[\) ;
+
+• pour tout \(x\geqslant 1\), \(|f(x,t)|=e^{-x^2t^2}\leqslant e^{-t^2}=\varphi(t)\) où de plus la fonction \(\varphi\) est continue par morceaux et intégrable sur \([0,+\infty[\).
+
+On en déduit que la fonction \(F : x\mapsto\int_0^{+\infty}e^{-x^2t^2}\,dt\) a une limite en \(+\infty\) et que
+
+\[\lim_{x\to+\infty}\int_0^{+\infty}e^{-x^2t^2}\,dt=\int_0^{+\infty}\lim_{x\to+\infty}e^{-x^2t^2}\,dt=\int_0^{+\infty}\ell(t)\,dt=\int_0^{+\infty}0\,dt=0.\]

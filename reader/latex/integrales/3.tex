@@ -1,0 +1,53 @@
+On a montré que pour tout suite \((x_n)_{n\in\mathbb{N}}\) d’éléments de \(J\), convergente, de limite \(a\), la suite \((F(x_n))_{n\in\mathbb{N}}\) converge (et a pour limite \(F(a)\)). On sait alors que la fonction \(F\) est continue en \(a\).
+
+On a finalement montré que la fonction \(F\) est continue sur \(J\).
+
+\subsection*{Exercice 1.}
+
+Pour \(x\in\mathbb{R}\), on pose \(F(x)=\int_0^{+\infty}\sin(xt)e^{-t^2}\,dt\).
+
+1) Montrer que \(F\) est définie sur \(\mathbb{R}\).
+
+2) Montrer que \(F\) est continue sur \(\mathbb{R}\).
+
+\subsection*{Solution 1.}
+
+1) Soit \(x\in\mathbb{R}\). La fonction \(t\mapsto\sin(xt)e^{-t^2}\) est continue sur \([0,+\infty[\) et est négligeable devant \(\frac{1}{t^2}\) en \(+\infty\) d’après un théorème de croissances comparées. Donc, la fonction \(t\mapsto\sin(xt)e^{-t^2}\) est intégrable sur \([0,+\infty[\). On en déduit l’existence de \(F(x)\).
+
+On a montré que \(F\) est définie sur \(\mathbb{R}\).
+
+2) Pour \((x,t)\in\mathbb{R}\times[0,+\infty[\), posons \(f(x,t)=\sin(xt)e^{-t^2}\) de sorte que pour tout \(x\in\mathbb{R}\), \(F(x)=\int_0^{+\infty}f(x,t)\,dt\).
+
+• pour chaque \(x\in\mathbb{R}\), la fonction \(t\mapsto f(x,t)\) est continue par morceaux sur \([0,+\infty[\) ;
+
+• pour chaque \(t\in[0,+\infty[\), la fonction \(x\mapsto f(x,t)\) est continue sur \(\mathbb{R}\) ;
+
+• pour chaque \((x,t)\in\mathbb{R}\times[0,+\infty[\), \(|f(x,t)|=|\sin(xt)|e^{-t^2}\leqslant e^{-t^2}=\varphi(t)\). De plus, la fonction \(\varphi\) est continue par morceaux puis intégrable sur \([0,+\infty[\) car négligeable en \(+\infty\) devant \(\frac{1}{t^2}\) d’après un théorème de croissances comparées.
+
+D’après le théorème de continuité des intégrales à paramètres, la fonction \(F\) est continue sur \(\mathbb{R}\).
+
+\subsection*{Exercice 2.}
+
+Pour \(x\geqslant 1\), on pose \(F(x)=\int_0^\pi\sqrt{x+\cos t}\,dt\).
+
+1) Vérifier que \(F\) est bien définie sur \([1,+\infty[\).
+
+2) Montrer que \(F\) est continue sur \([1,+\infty[\).
+
+\subsection*{Solution 2.}
+
+1) Soit \(x\in[1,+\infty[\). La fonction \(t\mapsto\sqrt{x+\cos t}\) est continue sur le segment \([0,\pi]\) (car pour tout réel \(t\in[0,\pi]\), \(x+\cos t\geqslant 1+\cos t\geqslant 0\)). Donc, la fonction \(t\mapsto\sqrt{x+\cos t}\) est intégrable sur \([0,\pi]\). On en déduit l’existence de \(F(x)\).
+
+On a montré que \(F\) est bien définie sur \([1,+\infty[\).
+
+2) Soit \(A>1\). Pour \((x,t)\in[1,A]\times[0,\pi]\), posons \(f(x,t)=\sqrt{x+\cos t}\) de sorte que pour tout \(x\in[1,A]\), \(F(x)=\int_0^\pi f(x,t)\,dt\).
+
+• pour chaque \(x\in[1,A]\), la fonction \(t\mapsto f(x,t)\) est continue par morceaux sur \([0,\pi]\) ;
+
+• pour chaque \(t\in[0,\pi]\), la fonction \(x\mapsto f(x,t)\) est continue sur \([1,A]\) ;
+
+• pour chaque \((x,t)\in[1,A]\times[0,\pi\), \(|f(x,t)|=\sqrt{x+\cos t}\leqslant\sqrt{A+\cos t}=\varphi(t)\). De plus, la fonction \(\varphi\) est continue sur le segment \([0,\pi]\) et donc intégrable sur \([0,\pi]\).
+
+D’après le théorème de continuité des intégrales à paramètres, la fonction \(F\) est continue sur \([1,A]\). Ceci étant étant vrai pour tout \(A>1\), on a montré que \(F\) est continue sur \([1,+\infty[\).
+
+Le théorème 1 dit que \(\lim_{x\to a}\int_I f(x,t)\,dt=\int_I\lim_{x\to a}f(x,t)\,dt\) quand \(a\) est dans le domaine et en cas de continuité en \(a\). Ce théorème se généralise au cas où \(a\) est adhérent au domaine, \(a\) réel ou infini :

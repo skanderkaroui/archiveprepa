@@ -1,0 +1,55 @@
+\subsection*{Exercice 4.}
+
+(un calcul de l’intégrale de Gauss : \(\int_0^{+\infty}e^{-t^2}\,dt\))
+
+Pour \(x\in\mathbb{R}\), on pose \(F(x)=\int_0^1\frac{e^{-x^2(1+t^2)}}{1+t^2}\,dt\) et \(G(x)=\left(\int_0^x e^{-t^2}\,dt\right)^2\).
+
+1) Montrer que \(F\) est de classe \(C^1\) sur \(\mathbb{R}\) et préciser \(F'\).
+
+2) Montrer que \(G\) est de classe \(C^1\) sur \(\mathbb{R}\) et préciser \(G'\).
+
+3) Montrer que la fonction \(F+G\) est constante sur \(\mathbb{R}\).
+
+4) Déterminer \(\lim_{x\to+\infty}F(x)\).
+
+5) En déduire \(I\).
+
+\subsection*{Solution 4.}
+
+1) Soit \(A>0\). Soit \(f : \begin{array}{ccc}[-A,A]\times[0,1]&\to&\mathbb{R}\\(x,t)&\mapsto&\dfrac{e^{-x^2(1+t^2)}}{1+t^2}\end{array}\).
+
+• Pour chaque \(x\) de \([-A,A]\), la fonction \(t\mapsto f(x,t)\) est continue sur le segment \([0,1]\) et est donc intégrable sur ce segment.
+
+• La fonction \(f\) admet sur \([-A,A]\times[0,1]\) une dérivée partielle par rapport à sa première variable \(x\) définie par :
+
+\[\forall (x,t)\in[-A,A]\times[0,1],\ \frac{\partial f}{\partial x}(x,t)=-2xe^{-x^2(1+t^2)}.\]
+
+De plus,
+
+- pour chaque \(x\in[-A,A]\), la fonction \(t\mapsto\frac{\partial f}{\partial x}(x,t)\) est continue par morceaux sur le segment \([0,1]\),
+
+- pour chaque \(t\in[0,1]\), la fonction \(x\mapsto\frac{\partial f}{\partial x}(x,t)\) est continue par morceaux sur \(\mathbb{R}\),
+
+- pour chaque \((x,t)\in[-A,A]\times[0,1]\), \(\left|\frac{\partial f}{\partial x}(x,t)\right|\leqslant 2A=\varphi(t)\), la fonction \(\varphi\) étant continue et donc intégrable sur le segment \([0,1]\).
+
+D’après le théorème de dérivation des intégrales à paramètres (théorème de Leibniz), la fonction \(F\) est de classe \(C^1\) sur \([-A,A]\) et sa dérivée s’obtient en dérivant sous le signe somme. Ceci étant vrai pour tout \(A>0\), \(F\) est de classe \(C^1\) sur \(\mathbb{R}\) et
+
+\[\boxed{\forall x\in\mathbb{R},\ F'(x)=-2x\int_0^1 e^{-x^2(1+t^2)}\,dt=-2xe^{-x^2}\int_0^1 e^{-x^2t^2}\,dt.}\]
+
+2) La fonction \(x\mapsto e^{-x^2}\) est continue sur \(\mathbb{R}\). On en déduit que la fonction \(x\mapsto\int_0^x e^{-t^2}\,dt\) est de classe \(C^1\) sur \(\mathbb{R}\). Il en est de même de la fonction \(G\) et
+
+\[\boxed{\forall x\in\mathbb{R},\ G'(x)=2e^{-x^2}\int_0^x e^{-t^2}\,dt.}\]
+
+3) Soit \(x\in\mathbb{R}^*\). En posant \(u=xt\), on obtient
+
+\[F'(x)=-2e^{-x^2}\int_0^1 e^{-(xt)^2}\,x\,dt=-e^{-x^2}\int_0^x e^{-u^2}\,du=-G'(x),\]
+
+cette égalité restant vraie quand \(x=0\) par continuité des fonctions \(F'\) et \(G'\) sur \(\mathbb{R}\).
+
+Ainsi, \((F+G)'=0\) et donc \(\forall x\in\mathbb{R},\ F(x)+G(x)=F(0)+G(0)=\int_0^1\frac{1}{1+t^2}\,dt=\frac{\pi}{4}\).
+
+\[\boxed{\forall x\in\mathbb{R},\ F(x)+G(x)=\frac{\pi}{4}.}\]
+
+4) Pour \(x\in\mathbb{R}\),
+
+\[|F(x)|=\int_0^1\frac{e^{-x^2(1+t^2)}}{1+t^2}\,dt\leqslant\int_0^1\frac{e^{-x^2(1+0^2)}}{1+0^2}\,dt=e^{-x^2},\]

@@ -25,15 +25,51 @@ const result=Promise.race([startup,failure]).catch(error=>({error}));
 <link rel="stylesheet" href="/pdfjs/pdf_viewer.css">
 <style>
 body{margin:0;background:#202124;color:white;font:14px system-ui}#pages{position:absolute;inset:0 0 44px;overflow:auto;overscroll-behavior:contain}footer{position:fixed;bottom:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center;gap:12px}button,a{display:grid;place-items:center;font:inherit;color:inherit;border:none;background:none;cursor:pointer;min-width:44px;height:44px;text-decoration:none}button{font-size:21px}button:hover,a:hover{background:#ffffff20}output{font-variant-numeric:tabular-nums}#status{text-align:center;margin-top:30vh}
+#pages { touch-action:pan-x pan-y }
+#pages.whole { inset:4px 4px 48px }
 footer a { position:relative; border-radius:9px }
+footer a::before { right:0 }
 footer a::before { content:attr(aria-label); position:absolute; bottom:calc(100% + 6px); background:#161718; color:white; padding:6px 10px; border-radius:7px; font-size:13px; visibility:hidden; pointer-events:none }
 footer a:focus-visible::before, footer a.hovered::before { visibility:visible }
+footer { gap:0; font-variant-numeric:tabular-nums }
+footer button { border-radius:8px }
+footer button:disabled { opacity:.45; cursor:default }
+footer output { min-width:44px; text-align:center }
+#zoom { display:flex; justify-content:center; gap:6px; font:inherit; padding:0 2px; min-width:52px }
+#zoom:enabled::after { content:''; width:5px; height:5px; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); margin-top:-3px }
+#zoom:disabled { opacity:1; cursor:default; background:none }
+#zoomOptions { position:fixed; inset:auto auto 50px max(4px, 50% - 135px); margin:0; width:min(184px, 100vw - 20px); max-height:calc(100dvh - 72px); padding:5px; border:none; border-radius:12px; background:#303134; color:white; box-shadow:0 4px 18px #0005; overscroll-behavior:contain }
+#zoomOptions button { display:flex; justify-content:space-between; align-items:center; width:100%; font:14px system-ui; height:36px; padding:0 10px; border-radius:7px }
+#zoomOptions button[aria-pressed=true] { background:#8ab4f826; color:#bfdbff }
+#zoomOptions button[aria-pressed=true]::after { content:'✓' }
+#zoomOptions hr { border:none; border-top:1px solid #ffffff30; margin:4px }
+@media(pointer:coarse){#zoomOptions button{height:44px}}
+#position { color:#cdd1d6; padding-right:10px; border-right:1px solid #ffffff38 }
+#fit { margin-inline:4px }
+#fit.width .corners, #fit:not(.width) .arrows, #fit[hidden] { display:none }
+@media(max-width:340px){footer button,footer a{min-width:36px}#fit{margin:0}#position{padding-right:4px}}
+@media(max-width:290px){#position{display:none}}
+#format { font-size:14px; font-weight:500; min-width:58px; border-radius:8px }
+#format:disabled { opacity:.55; cursor:wait }
+#message { position:fixed; bottom:52px; left:50%; transform:translateX(-50%); background:#202124; padding:6px 12px; border-radius:8px; pointer-events:none; width:max-content; max-width:80% }
+#message:empty { display:none }
+@media(max-width:270px){footer button,footer a,#format{min-width:0;padding:0 5px}footer{font-size:12px}}
 </style>
-<div id="pages" tabindex="0"><div class="pdfViewer"></div></div><p id="status">Chargement…</p>
+<div id="pages" class="whole" tabindex="0"><div class="pdfViewer"></div></div><p id="status">Chargement…</p>
+<main id="latex" tabindex="0" aria-label="Transcription LaTeX" hidden></main>
+<div id="message" role="status"></div>
 <footer>
-  <button aria-label="Réduire">−</button><output></output><button aria-label="Agrandir">+</button>
+  <output id="position" aria-label="Page"></output>
+  <button id="out" aria-label="Réduire" disabled>−</button><button id="zoom" popovertarget="zoomOptions" disabled></button><button id="in" aria-label="Agrandir" disabled>+</button>
+  <button id="fit" aria-label="Ajuster à la page" disabled><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="corners" d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M8 7h8v10H8z"/><path class="arrows" d="M2 5v14M22 5v14M5 12h14M9 8l-4 4 4 4m6-8 4 4-4 4"/></svg></button>
+  <button id="format" disabled>LaTeX</button>
   <a download aria-label="Télécharger"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></a>
 </footer>
+<div id="zoomOptions" popover role="group" aria-label="Zoom du PDF">
+  <button value="page-fit">Ajuster à la page</button>
+  <button value="page-width">Ajuster à la largeur</button>
+  <hr>
+</div>
 <script type="module">
 const notify=event=>window.frameElement?.dispatchEvent(new Event(event));
 try {
@@ -45,15 +81,182 @@ try {
   if(loaded.error) throw loaded.error;
   const [doc,{EventBus,PDFViewer,PDFLinkService}]=loaded;
   const eventBus=new EventBus(),linkService=new PDFLinkService({eventBus});
-  const viewer=new PDFViewer({container:document.querySelector('#pages'),eventBus,linkService});
+  const viewer=new PDFViewer({container:document.querySelector('#pages'),eventBus,linkService,removePageBorders:true});
   linkService.setViewer(viewer);
   linkService.setDocument(doc);
-  const update=()=>document.querySelector('output').value=viewer.currentPageNumber+' / '+doc.numPages;
+  const pages=document.querySelector('#pages'), latex=document.querySelector('#latex');
+  const format=document.querySelector('#format'), message=document.querySelector('#message');
+  let page=1, size=18, timer;
+  function announce(text) {
+    message.textContent=text;
+    clearTimeout(timer);
+    timer=setTimeout(()=>message.textContent='',2500);
+  }
+  const fit=document.querySelector('#fit'), zoom=document.querySelector('#zoom');
+  const options=document.querySelector('#zoomOptions');
+  for(const percent of [25,50,75,100,125,150,200,300,400,500]) {
+    const option=document.createElement('button');
+    option.value=percent/100;
+    option.textContent=percent+'%';
+    options.append(option);
+  }
+  const out=document.querySelector('#out'), plus=document.querySelector('#in');
+  const update=()=>document.querySelector('#position').value=(latex.hidden?viewer.currentPageNumber:page)+' / '+doc.numPages;
+  const workspace=window.frameElement.closest('.reader-pages');
+  let fullWidth=false;
+  function updateZoom() {
+    const pdf=latex.hidden, compact=innerWidth<=900||workspace.classList.contains('split');
+    const width=pdf?viewer.currentScaleValue==='page-fit':!fullWidth;
+    latex.classList.toggle('column',!compact&&!fullWidth);
+    zoom.disabled=!pdf;
+    zoom.textContent=Math.round(100*(pdf?viewer.currentScale:size/18))+'%';
+    zoom.setAttribute('aria-label','Zoom : '+zoom.textContent);
+    for(const option of options.querySelectorAll('button')) option.setAttribute('aria-pressed',option.value===String(viewer.currentScaleValue));
+    out.disabled=pdf?viewer.currentScale<=.1:size<=13;
+    plus.disabled=pdf?viewer.currentScale>=5:size>=32;
+    fit.hidden=!pdf&&compact;
+    fit.classList.toggle('width',width);
+    fit.title=width?'Ajuster à la largeur':pdf?'Ajuster à la page':'Revenir à la largeur de lecture';
+    fit.setAttribute('aria-label',fit.title);
+  }
+  fit.onclick=()=>{
+    if (!latex.hidden) {
+      fullWidth=!fullWidth;
+      updateZoom();
+      return;
+    }
+    fitPDF(viewer.currentScaleValue==='page-fit'?'page-width':'page-fit');
+  };
+  function fitPDF(mode) {
+    const current=viewer.currentPageNumber;
+    pages.classList.toggle('whole',mode==='page-fit');
+    viewer.currentScaleValue=mode;
+    viewer.currentPageNumber=current;
+    pages.scrollLeft=0;
+    updateZoom();
+  }
+  window.addEventListener('blur',()=>{if(options.matches(':popover-open')) options.hidePopover()});
+  options.ontoggle=event=>{
+    if(event.newState==='open') {
+      options.scrollTop=0;
+      options.querySelector('button').focus({preventScroll:true});
+    }
+  };
+  options.onkeydown=event=>{
+    if(!['ArrowUp','ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const buttons=Array.from(options.querySelectorAll('button'));
+    buttons.at((buttons.indexOf(event.target)+(event.key==='ArrowDown'?1:-1))%buttons.length).focus();
+  };
+  options.onclick=event=>{
+    const mode=event.target.value;
+    if(!mode) return;
+    if(mode.startsWith('page-')) fitPDF(mode);
+    else zoomPDF(Number(mode));
+    options.hidePopover();
+    zoom.focus();
+  };
   eventBus.on('pagechanging',update);
-  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-width';update()});
+  eventBus.on('scalechanging',updateZoom);
+  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-fit';update();updateZoom();fit.disabled=format.disabled=false});
   eventBus.on('pagerendered',()=>{document.querySelector('#status').hidden=true;notify('painted')},{once:true});
   viewer.setDocument(doc);
-  document.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>viewer.currentScale=Math.min(5,Math.max(.25,viewer.currentScale*(i?1.2:1/1.2))));
-  window.onresize=()=>{if(viewer.currentScaleValue==='page-width')viewer.currentScaleValue='page-width'};
+  format.onclick=async()=>{
+    if (!latex.childElementCount) {
+      format.disabled=true;
+      format.textContent='…';
+      const style=document.createElement('link');
+      style.rel='stylesheet';
+      style.href='/latex/latex.css';
+      try {
+        const [content]=await Promise.all([
+          fetch('/latex/'+id+'.json').then(r=>r.json()),
+          new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=reject;document.head.append(style)})
+        ]);
+        if (!Array.isArray(content) || content.length!==doc.numPages) throw new Error('Page count mismatch');
+        latex.innerHTML=content.map((html,i)=>`<section aria-label="Page ${i+1}">${html}</section>`).join('');
+        latex.firstElementChild.insertAdjacentHTML('beforeend','<small>Transcription pilote · Les erreurs du document original peuvent subsister.</small>');
+        if (latex.querySelector('.chapter-plan')) {
+          const notice=latex.firstElementChild.lastElementChild;
+          notice.hidden=true;
+          format.title=notice.textContent;
+        }
+        if (CSS.highlights) import('/latex/highlights.mjs').then(({enableHighlights})=>enableHighlights(latex,id,announce)).catch(()=>announce('Surlignage indisponible'));
+      } catch(error) {
+        style.remove();
+        announce('Transcription indisponible. Réessayez.');
+        format.textContent='LaTeX';
+        return;
+      } finally { format.disabled=false }
+    }
+    if (latex.hidden) {
+      pages.inert=true;
+      window.frameElement.setAttribute('data-latex','');
+      latex.hidden=false;
+      format.textContent='PDF';
+      if (page!==viewer.currentPageNumber) {
+        page=viewer.currentPageNumber;
+        latex.scrollTop=latex.children[page-1].offsetTop;
+      }
+    } else {
+      latex.hidden=true;
+      window.frameElement.removeAttribute('data-latex');
+      pages.inert=false;
+      format.textContent='LaTeX';
+      if (page!==viewer.currentPageNumber) viewer.currentPageNumber=page;
+    }
+    update();
+    updateZoom();
+  };
+  latex.onscroll=()=>{
+    if (latex.hidden) return;
+    const current=Array.from(latex.children).findLastIndex(s=>s.offsetTop<=latex.scrollTop+8)+1;
+    if (current!==page) {page=current;update()}
+  };
+  latex.onclick=async event=>{
+    const button=event.target.closest('button');
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.parentElement.querySelector('annotation').textContent);
+      announce('Formule copiée');
+    } catch { announce('Copie impossible') }
+  };
+  function zoomPDF(scale,origin) {
+    pages.classList.remove('whole');
+    viewer.updateScale({scaleFactor:Math.min(5,Math.max(.1,scale))/viewer.currentScale,origin,drawingDelay:100});
+  }
+  pages.addEventListener('wheel',event=>{
+    if (!(event.ctrlKey||event.metaKey)||fit.disabled) return;
+    event.preventDefault();
+    activatePane();
+    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?pages.clientHeight:1);
+    zoomPDF(viewer.currentScale*Math.exp(-Math.sign(delta)*Math.min(.25,Math.abs(delta)*.01)),[event.clientX,event.clientY]);
+  },{passive:false});
+  let pinchScale;
+  function pinch(event) {
+    const [a,b]=event.touches;
+    if (event.touches.length!==2||fit.disabled) {pinchScale=null;return}
+    event.preventDefault();
+    const distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    if (!distance) return;
+    if (!pinchScale) pinchScale=viewer.currentScale/distance;
+    else zoomPDF(distance*pinchScale,[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2]);
+  }
+  for (const type of ['touchstart','touchmove','touchend','touchcancel']) pages.addEventListener(type,pinch,{passive:false});
+  [out,plus].forEach((button,i)=>button.onclick=()=>{
+    if (latex.hidden) {
+      zoomPDF(viewer.currentScale*(i?1.2:1/1.2));
+    }
+    else {
+      size=Math.min(32,Math.max(13,size+(i?2:-2)));
+      latex.style.fontSize=size+'px';
+      updateZoom();
+    }
+  });
+  window.onresize=()=>{
+    const mode=viewer.currentScaleValue;
+    if(mode==='page-fit'||mode==='page-width') viewer.currentScaleValue=mode;
+    updateZoom();
+  };
 }catch(error){console.error(error);document.querySelector('#status').textContent='Impossible de charger le document.';notify('failed')}
 </script></html>

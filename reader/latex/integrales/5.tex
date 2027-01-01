@@ -1,0 +1,43 @@
+\section*{II - Dérivation des intégrales à paramètres}
+
+\subsection*{Théorème 3. (théorème de dérivation sous le signe somme ou théorème de Leibniz)}
+
+Soient \(I\) et \(J\) deux intervalles non vides de \(\mathbb{R}\). Soit \(f : (x,t)\mapsto f(x,t)\) une fonction définie sur \(J\times I\) à valeurs dans \(\mathbb{K}=\mathbb{R}\) ou \(\mathbb{C}\). On suppose que
+
+pour chaque \(x\) de \(J\), la fonction \(t\mapsto f(x,t)\) est continue par morceaux et intégrable sur \(I\).
+
+On suppose de plus que \(f\) est pourvue sur \(J\times I\) d’une dérivée partielle par rapport à sa première variable \(x\) vérifiant ;
+
+• pour chaque \(x\) de \(J\), la fonction \(t\mapsto\frac{\partial f}{\partial x}(x,t)\) est continue par morceaux sur \(I\) ;
+
+• pour chaque \(t\) de \(I\), la fonction \(x\mapsto\frac{\partial f}{\partial x}(x,t)\) est continue sur \(I\) ;
+
+• il existe une fonction \(\varphi_1\), définie, continue par morceaux et intégrable sur \(I\) telle que, pour chaque \((x,t)\in J\times I\), \(\left|\frac{\partial f}{\partial x}(x,t)\right|\leqslant\varphi_1(t)\) (hypothèse de domination).
+
+Alors, la fonction \(F : x\mapsto\int_I f(x,t)\,dt\) est de classe \(C^1\) sur \(J\) et sa dérivée s’obtient par dérivation sous le signe somme :
+
+\[\forall x\in J,\ F'(x)=\int_I\frac{\partial f}{\partial x}(x,t)\,dt.\]
+
+\subsection*{Démonstration.}
+
+Puisque pour chaque \(x\) de \(J\), la fonction \(t\mapsto f(x,t)\) est continue par morceaux et intégrable sur \(I\), la fonction \(F\) est définie sur \(J\).
+
+Pour \((x,t)\in J\times I\), posons \(g(x,t)=\begin{cases}\dfrac{f(x,t)-f(a,t)}{x-a}\text{ si }x\ne a\\[6pt]\dfrac{\partial f}{\partial x}(a,t)\text{ si }x=a\end{cases}\) de sorte que pour \(x\ne a\),
+
+\[\frac{F(x)-F(a)}{x-a}=\int_I g(x,t)\,dt.\]
+
+• Pour chaque \(x\) dans \(J\), la fonction \(t\mapsto g(x,t)\) est continue par morceaux sur \(I\) (y compris pour \(x=a\)).
+
+• Pour chaque \(t\) dans \(I\), la fonction \(x\mapsto g(x,t)\) est continue sur \(J\) (y compris en \(x=a\) car par définition de \(\frac{\partial f}{\partial x}(a,t)\), \(\frac{f(x,t)-f(a,t)}{x-a}\underset{x\to a}{\longrightarrow}\frac{\partial f}{\partial x}(a,t)\)).
+
+• Soit \((x,t)\in(J\setminus\{a\})\times I\). D’après l’inégalité des accroissements finis,
+
+\[|g(x,t)|=\left|\frac{f(x,t)-f(a,t)}{x-a}\right|\leqslant\operatorname{Sup}\left\{\left|\frac{\partial f}{\partial x}(u,t)\right|,\ u\in J\right\}\leqslant\varphi_1(t),\]
+
+ce qui reste vrai quand \(x=a\) et \(t\in I\).
+
+D’après le théorème de continuité des intégrales à paramètres, la fonction \(G : x\mapsto\int_I g(x,t)\,dt\) est continue sur \(J\) et en particulier en \(a\). On en déduit que le taux \(\frac{F(x)-F(a)}{x-a}\) a une limite quand \(x\) tend vers \(a\) et donc que \(F\) est dérivable en \(a\). De plus,
+
+\[F'(a)=\lim_{x\to a}\frac{F(x)-F(a)}{x-a}=\lim_{x\to a}\int_I g(x,t)\,dt=\int_I g(a,t)\,dt=\int_I\frac{\partial f}{\partial x}(a,t)\,dt.\]
+
+Ainsi, \(F\) est dérivable sur \(J\) et et sa dérivée s’obtient par dérivation sous le signe somme. Enfin, toujours d’apirès le théorème de continuité des intégrales à paramètres, la fonction \(F' : x\mapsto\int_I\frac{\partial f}{\partial x}(x,t)\,dt\) est continue sur \(J\) et donc \(F\) est de classe \(C^1\) sur \(J\).
