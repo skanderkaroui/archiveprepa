@@ -7,3 +7,5 @@ wrangler.jsonc
 .env
 *.md
 assets/sass
+.amp
+reader

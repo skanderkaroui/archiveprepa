@@ -1,0 +1,54 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lecture</title>
+<script>
+const id=window.frameElement.dataset.pdf;
+const url='/'+id+'.pdf';
+// Fetch only the selected pilot file, in parallel with the parser and viewer.
+const bytes=fetch(url).then(response=>{
+  if(!response.ok) throw new Error('HTTP '+response.status);
+  return response.arrayBuffer();
+});
+const port=new Worker(new URL('/pdfjs/pdf.worker.min.mjs',document.baseURI),{type:'module'});
+const library=import('/pdfjs/pdf.min.mjs');
+const startup=Promise.all([bytes,library]).then(async ([data,pdf])=>{
+  const worker=new pdf.PDFWorker({port});
+  return Promise.all([pdf.getDocument({data,worker}).promise,import('/pdfjs/pdf_viewer.mjs')]);
+});
+const failure=new Promise((_,reject)=>port.onerror=()=>reject(new Error('PDF worker unavailable')));
+const result=Promise.race([startup,failure]).catch(error=>({error}));
+</script>
+<link rel="modulepreload" href="/pdfjs/pdf_viewer.mjs">
+<link rel="stylesheet" href="/pdfjs/pdf_viewer.css">
+<style>
+body{margin:0;background:#202124;color:white;font:14px system-ui}#pages{position:absolute;inset:0 0 44px;overflow:auto;overscroll-behavior:contain}footer{position:fixed;bottom:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center;gap:12px}button,a{display:grid;place-items:center;font:inherit;color:inherit;border:none;background:none;cursor:pointer;min-width:44px;height:44px;text-decoration:none}button{font-size:21px}button:hover,a:hover{background:#ffffff20}output{font-variant-numeric:tabular-nums}#status{text-align:center;margin-top:30vh}
+footer a { position:relative; border-radius:9px }
+footer a::before { content:attr(aria-label); position:absolute; bottom:calc(100% + 6px); background:#161718; color:white; padding:6px 10px; border-radius:7px; font-size:13px; visibility:hidden; pointer-events:none }
+footer a:focus-visible::before, footer a.hovered::before { visibility:visible }
+</style>
+<div id="pages" tabindex="0"><div class="pdfViewer"></div></div><p id="status">Chargement…</p>
+<footer>
+  <button aria-label="Réduire">−</button><output></output><button aria-label="Agrandir">+</button>
+  <a download aria-label="Télécharger"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></a>
+</footer>
+<script type="module">
+const notify=event=>window.frameElement?.dispatchEvent(new Event(event));
+try {
+  const download=document.querySelector('footer a');
+  download.href=url;
+  download.onpointerenter=event=>download.classList.toggle('hovered',event.pointerType==='mouse');
+  download.onpointerleave=()=>download.classList.remove('hovered');
+  const loaded=await result;
+  if(loaded.error) throw loaded.error;
+  const [doc,{EventBus,PDFViewer,PDFLinkService}]=loaded;
+  const eventBus=new EventBus(),linkService=new PDFLinkService({eventBus});
+  const viewer=new PDFViewer({container:document.querySelector('#pages'),eventBus,linkService});
+  linkService.setViewer(viewer);
+  linkService.setDocument(doc);
+  const update=()=>document.querySelector('output').value=viewer.currentPageNumber+' / '+doc.numPages;
+  eventBus.on('pagechanging',update);
+  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-width';update()});
+  eventBus.on('pagerendered',()=>{document.querySelector('#status').hidden=true;notify('painted')},{once:true});
+  viewer.setDocument(doc);
+  document.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>viewer.currentScale=Math.min(5,Math.max(.25,viewer.currentScale*(i?1.2:1/1.2))));
+  window.onresize=()=>{if(viewer.currentScaleValue==='page-width')viewer.currentScaleValue='page-width'};
+}catch(error){console.error(error);document.querySelector('#status').textContent='Impossible de charger le document.';notify('failed')}
+</script></html>

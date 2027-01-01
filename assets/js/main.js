@@ -1020,23 +1020,34 @@
 				this.documentLink = documents[position + (index ? 1 : -1)];
 				this.disabled = !this.documentLink;
 			});
-			var url = 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview';
+			var local = window.readerFiles && window.readerFiles.includes(id);
 			var current = pages.children(':not([inert])');
-			if (pages.children().last().attr('src') !== url) {
-				pages.children('[inert]').remove();
+			var pending = pages.children('[inert]');
+			if (current.attr('data-pdf') === id) {
+				pending.not('[data-ready]').remove();
 				pages.removeAttr('aria-busy');
-				if (current.attr('src') !== url) {
-					var next = $('<iframe allowfullscreen>').attr({ title: title, src: url });
+			} else if (pending.attr('data-pdf') !== id || pending.is('[data-ready]')) {
+				var cached = pending.attr('data-pdf') === id;
+				if (!cached) pending.remove();
+				var next = cached ? pending : $('<iframe allowfullscreen>').attr({ title: title, 'data-pdf': id });
+				function showPage() {
+					pages.removeAttr('aria-busy');
+					current.attr('inert', '').css('z-index', 0);
+					next.removeAttr('inert').css('z-index', 1);
+					function retire() {
+						if (current.is('[inert]:not([data-ready])')) current.remove();
+					}
+					if (pointerType && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+						next[0].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out' }).onfinish = retire;
+					} else retire();
+				}
+				if (cached) showPage();
+				else {
+					if (local) next.attr('srcdoc', window.readerShell).one('painted', function() { next.attr('data-ready', ''); });
+					else next.attr('src', 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview');
 					if (current.length) {
 						pages.attr('aria-busy', 'true');
-						next.attr('inert', '').one('load', function() {
-							pages.removeAttr('aria-busy');
-							current.attr('inert', '');
-							next.removeAttr('inert');
-							if (pointerType && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-								next[0].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-in-out' }).onfinish = function() { current.remove(); };
-							} else current.remove();
-						});
+						next.attr('inert', '').one(local ? 'painted failed' : 'load', showPage);
 					}
 					pages.append(next);
 				}
