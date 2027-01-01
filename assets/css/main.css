@@ -2890,3 +2890,54 @@ body.is-search-open {
 		  ul.square {
 			list-style-type: square ;
 		  }
+@font-face {
+	font-family: 'Source Sans Pro';
+	font-weight: 300;
+	font-display: swap;
+	src: url('../fonts/source-sans-pro-latin-300-normal.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Source Sans Pro';
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/source-sans-pro-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Source Sans Pro';
+	font-weight: 300;
+	font-style: italic;
+	font-display: swap;
+	src: url('../fonts/source-sans-pro-latin-300-italic.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Source Sans Pro';
+	font-weight: 400;
+	font-style: italic;
+	font-display: swap;
+	src: url('../fonts/source-sans-pro-latin-400-italic.woff2') format('woff2');
+}
+/*! Font Awesome Free 5.15.4 by @fontawesome - https://fontawesome.com/license/free (Fonts: SIL OFL 1.1, Code: MIT) */
+@font-face {
+	font-family: 'Font Awesome 5 Free';
+	font-weight: 900;
+	font-display: block;
+	src: url('../fonts/icons.woff2') format('woff2');
+}
+.fas { font: 900 1em/1 'Font Awesome 5 Free'; }
+.fa-atom:before { content: '\f5d2'; }
+.fa-book:before { content: '\f02d'; }
+.fa-book-open:before { content: '\f518'; }
+.fa-envelope:before { content: '\f0e0'; }
+.fa-folder:before { content: '\f07b'; }
+.fa-folder-plus:before { content: '\f65e'; }
+.fa-home:before { content: '\f015'; }
+.fa-infinity:before { content: '\f534'; }
+.fa-info:before { content: '\f129'; }
+.fa-laptop:before { content: '\f109'; }
+.fa-leaf:before { content: '\f06c'; }
+.fa-link:before { content: '\f0c1'; }
+.fa-mountain:before { content: '\f6fc'; }
+.fa-pen:before { content: '\f304'; }
+.fa-search:before { content: '\f002'; }
+.fa-vial:before { content: '\f492'; }
+.fa-wrench:before { content: '\f0ad'; }

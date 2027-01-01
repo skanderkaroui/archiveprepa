@@ -13,15 +13,6 @@
 		$panels = $main.children('.panel'),
 		$nav = $('#nav'), $nav_links = $nav.children('a');
 
-	// Breakpoints.
-		breakpoints({
-			xlarge:  [ '1281px',  '1680px' ],
-			large:   [ '981px',   '1280px' ],
-			medium:  [ '737px',   '980px'  ],
-			small:   [ '361px',   '736px'  ],
-			xsmall:  [ null,      '360px'  ]
-		});
-
 	// Play initial animations on page load (make immediate).
 		$window.on('load', function() {
 			$body.removeClass('is-preload');
@@ -125,48 +116,10 @@
 				// Activate target link.
 					$link.addClass('active');
 
-				// Set max/min height.
-					$main
-						.css('max-height', $main.height() + 'px')
-						.css('min-height', $main.height() + 'px');
-
-				// Remove delay to speed up switching.
-					(function() {
-
-						// Hide all panels.
-							$panels.hide();
-
-						// Show target panel.
-							$panel.show();
-
-						// Set new max/min height.
-							$main
-								.css('max-height', $panel.outerHeight() + 'px')
-								.css('min-height', $panel.outerHeight() + 'px');
-
-						// Reset scroll.
-							$window.scrollTop(0);
-
-							// Remove secondary delay as well.
-								(function() {
-
-								// Activate target panel.
-									$panel.removeClass('inactive');
-
-								// Clear max/min height.
-									$main
-										.css('max-height', '')
-										.css('min-height', '');
-
-								// IE: Refresh.
-									$window.triggerHandler('--refresh');
-
-								// Unlock.
-										locked = false;
-								})();
-
-						})();
-
+					$panels.hide();
+					$panel.removeClass('inactive').show();
+					$window.scrollTop(0);
+					$window.triggerHandler('--refresh');
 			});
 
 	// IE: Fixes.
@@ -1114,14 +1067,9 @@
 			var listTitles = [];
 
 			$link.parents('li').each(function() {
-				var $li = $(this);
-				var $clone = $li.clone();
-
-				$clone.find('ul,ol').remove();
-				$clone.find('a').remove();
-				$clone.find('.menuh4').remove();
-
-				var labelText = $.trim($clone.text());
+				var labelText = Array.from(this.childNodes)
+					.filter(function(node) { return node.nodeType === 3; })
+					.map(function(node) { return node.textContent; }).join('').trim();
 
 				if (labelText && labelText !== info.panelTitle && labelText !== info.groupTitle && listTitles.indexOf(labelText) === -1)
 					listTitles.push(labelText);
@@ -1196,8 +1144,7 @@
 				var items = buildIndex();
 				var isOpen = false;
 				var previousFocus = null;
-				var debounceTimer = null;
-				var hideTimer = null;
+				var searchFrame = null;
 
 				function buildIndex() {
 					var list = [];
@@ -1288,13 +1235,14 @@
 				}
 
 				function showIdleMessage() {
-					window.clearTimeout(debounceTimer);
 					currentMatches = [];
 					setActiveResult(-1);
 					$results.empty();
 				}
 
 			function performSearch(rawQuery) {
+				window.cancelAnimationFrame(searchFrame);
+				searchFrame = null;
 				var query = (rawQuery || '').trim();
 
 				if (!query) {
@@ -1328,6 +1276,7 @@
 							continue;
 						}
 
+						var maxEdits = token.length <= 4 ? 1 : 2;
 						var bestDistance = Infinity;
 						var bestCandidateLength = 0;
 						var candidates = item.searchTokens && item.searchTokens.length ? item.searchTokens : [];
@@ -1335,7 +1284,7 @@
 						for (var c = 0; c < candidates.length; c++) {
 							var candidate = candidates[c];
 
-							if (!candidate)
+							if (!candidate || Math.abs(candidate.length - token.length) > maxEdits)
 								continue;
 
 							var distance = levenshteinDistance(token, candidate);
@@ -1348,8 +1297,6 @@
 									break;
 							}
 						}
-
-						var maxEdits = token.length <= 4 ? 1 : 2;
 
 						if (bestDistance <= maxEdits) {
 							var lengthDelta = Math.abs(bestCandidateLength - token.length);
@@ -1491,11 +1438,6 @@
 							$lastHighlight.removeClass(highlightClass);
 						}
 
-						var offset = $target.offset();
-
-						if (offset)
-							$('html, body').animate({ scrollTop: Math.max(offset.top - 80, 0) }, 300);
-
 						applyHighlightStyles($target);
 						$target.addClass(highlightClass);
 						$lastHighlight = $target;
@@ -1507,24 +1449,20 @@
 							highlightTimeout = null;
 						}, highlightDuration);
 
-						$link.trigger('focus');
+						$link[0].focus({ preventScroll: true });
+						$link[0].scrollIntoView({ block: 'center' });
 					};
 
-					var delay = 120;
-
 					if (targetHash && window.location.hash !== targetHash) {
+						$window.one('hashchange', executeScroll);
 						window.location.hash = targetHash;
-						delay = 260;
-					}
-
-					window.setTimeout(executeScroll, delay);
+					} else executeScroll();
 				}
 
 				function openModal() {
 					if (isOpen)
 						return;
 
-					window.clearTimeout(hideTimer);
 					isOpen = true;
 					previousFocus = document.activeElement;
 
@@ -1559,6 +1497,8 @@
 						return;
 
 					isOpen = false;
+					window.cancelAnimationFrame(searchFrame);
+					searchFrame = null;
 					setActiveResult(-1);
 					$container.removeClass('is-visible');
 					$body.removeClass('is-search-open');
@@ -1567,10 +1507,7 @@
 						.off('keydown' + namespace, handleKeydown)
 						.off('mousedown' + namespace, handleOutsideMouseDown);
 
-					hideTimer = window.setTimeout(function() {
-						if (!isOpen)
-							$container.attr('hidden', 'hidden');
-					}, 260);
+					$container.attr('hidden', 'hidden');
 
 					if (restoreFocus !== false && previousFocus)
 						$(previousFocus).trigger('focus');
@@ -1643,17 +1580,16 @@
 				});
 
 				$input.on('input' + namespace, function() {
-					var value = $input.val();
-
-					window.clearTimeout(debounceTimer);
-					debounceTimer = window.setTimeout(function() {
-						performSearch(value);
-					}, 80);
+					if (searchFrame === null)
+						searchFrame = window.requestAnimationFrame(function() { performSearch($input.val()); });
 				});
 
 				$input.on('keydown' + namespace, function(event) {
 					var key = event.key || event.originalEvent && event.originalEvent.key;
 					var keyCode = event.keyCode;
+					if (event.originalEvent && event.originalEvent.isComposing) return;
+					if (searchFrame !== null && (key === 'Enter' || key === 'ArrowDown' || key === 'ArrowUp'))
+						performSearch($input.val());
 
 					if ((key === 'ArrowDown' || keyCode === 40) && currentMatches.length) {
 						event.preventDefault();
