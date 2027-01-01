@@ -23,6 +23,11 @@ cp reader/worker.js "$out/"
 node --input-type=module <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs';
 import { renderPage } from './reader/render.mjs';
+// Only opt into the larger allowlist after verifying the bucket inventory.
+const manifest = process.env.READER_MANIFEST ? JSON.parse(readFileSync(process.env.READER_MANIFEST)) : {
+  '1ocd52A9ivcBoufap-X_l_gvrn8VsnJhg': {size:2862087,sha256:'decba48884942a2ec4c26e245f119abb1a0b896c1d3caf6679f38d038aff07e5'},
+  '1e70KjMzUnalDmMgyrKTRoUstNP29tecG': {size:151489,sha256:'2bcb0bc3101d0871fb89b3b12bd6481d1516f0a40957619ec51d9eb30ae04e67'},
+};
 const books = {
   '1ocd52A9ivcBoufap-X_l_gvrn8VsnJhg': ['topologie', 8],
   '1e70KjMzUnalDmMgyrKTRoUstNP29tecG': ['integrales', 11],
@@ -42,26 +47,23 @@ for (const [id, [name, count]] of Object.entries(books)) {
   writeFileSync(`.amp/in/reader-test/public/latex/${id}.json`, JSON.stringify(pages));
 }
 const shell = JSON.stringify(readFileSync('reader/view.html', 'utf8')).replaceAll('<', '\\u003c');
-// Only opt into the larger allowlist after verifying the bucket inventory.
-const manifest = process.env.READER_MANIFEST ? JSON.parse(readFileSync(process.env.READER_MANIFEST)) : {
-  '1ocd52A9ivcBoufap-X_l_gvrn8VsnJhg': {size:2862087},
-  '1e70KjMzUnalDmMgyrKTRoUstNP29tecG': {size:151489},
-};
 const keys = {};
 for (const slug of ['1mp','1pc','2mp','2pc','bg']) {
   const {folders, ...links} = JSON.parse(readFileSync(`assets/topics/${slug}.json`));
-  const files = new Set(), large = [];
+  const files = {}, large = [];
   for (const link of [...Object.keys(links), ...Object.keys(folders || {})]) {
     const id = link.match(/[\w-]{20,}/)?.[0];
-    if (!Object.hasOwn(manifest,id) || files.has(id)) continue;
-    const {key=id+'.pdf',size} = manifest[id];
+    if (!Object.hasOwn(manifest,id) || Object.hasOwn(files,id)) continue;
+    const {key=id+'.pdf',size,sha256} = manifest[id];
     if (!/^[\w-]+\.pdf$/.test(key) || !Number.isSafeInteger(size) || size<1) throw new Error(`Invalid object for ${id}`);
-    files.add(id);
-    keys[id+'.pdf'] = {key,size};
+    if (!/^[a-f0-9]{64}$/.test(sha256)) throw new Error(`Missing checksum for ${id}`);
+    const version = sha256.slice(0,24);
+    files[id] = version;
+    keys[id+'.pdf'] = {key,size,version};
     if (size > 4*1024*1024) large.push(id);
   }
   const config = `<script>if (!location.search.includes('drive')) {
-    window.readerFiles = ${JSON.stringify([...files])};
+    window.readerFiles = ${JSON.stringify(files)};
     window.largeFiles = ${JSON.stringify(large)};
     window.transcripts = ${JSON.stringify(Object.keys(books))};
     window.readerShell = ${shell};

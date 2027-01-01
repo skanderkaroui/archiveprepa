@@ -1114,7 +1114,7 @@
 			pane.data('file', { id: id, title: title, link: link });
 			selectPane(pane);
 			var pages = pane.find('.pane-content');
-			var local = window.readerFiles && window.readerFiles.includes(id);
+			var local = window.readerFiles && Object.hasOwn(window.readerFiles, id);
 			pane.find('.drive-format').remove();
 			if (!local) {
 				var excerpt = {

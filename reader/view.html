@@ -6,7 +6,7 @@ function activatePane() {
 window.addEventListener('pointerdown', activatePane, true);
 window.addEventListener('focus', activatePane);
 const id=window.frameElement.dataset.pdf;
-const url='/'+id+'.pdf';
+const url='/'+id+'.pdf?v='+parent.readerFiles[id];
 // Start small downloads immediately. Let PDF.js request large files in ranges.
 const bytes=parent.largeFiles.includes(id) ? null : fetch(url).then(response=>{
   if(!response.ok) throw new Error('HTTP '+response.status);
