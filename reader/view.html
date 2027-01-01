@@ -6,18 +6,52 @@ function activatePane() {
 window.addEventListener('pointerdown', activatePane, true);
 window.addEventListener('focus', activatePane);
 const id=window.frameElement.dataset.pdf;
-const url='/'+id+'.pdf';
-// Start small downloads immediately. Let PDF.js request large files in ranges.
-const bytes=parent.largeFiles.includes(id) ? null : fetch(url).then(response=>{
-  if(!response.ok) throw new Error('HTTP '+response.status);
-  return response.arrayBuffer();
-});
+const url='/'+id+'.pdf?v='+parent.readerFiles[id];
+const cover=new Image();
+if (parent.readerPreviews[id] && !(Number(window.frameElement.dataset.topicPage)>1) && !navigator.connection?.saveData) {
+  cover.alt='';
+  cover.style.cssText='position:fixed;inset:4px 4px 48px;width:calc(100% - 8px);height:calc(100% - 52px);object-fit:contain;pointer-events:none;background:#202124';
+  cover.hidden=true;
+  cover.onload=()=>cover.hidden=Number(window.frameElement?.dataset.topicPage)>1;
+  cover.src=parent.readerPreviews[id];
+}
+const lengthBytes=parent.largeFiles[id], chunkSize=262144;
+const controller=new AbortController();
+async function readBytes(begin,end) {
+  const options={signal:controller.signal};
+  // A complete 200 per aligned block survives browser cache eviction of partial 206s.
+  const part=lengthBytes && begin%chunkSize===0 && end===Math.min(begin+chunkSize,lengthBytes);
+  if (lengthBytes && !part) options.headers={Range:`bytes=${begin}-${end-1}`};
+  const response=await fetch(part?url+'&part='+begin:url,options);
+  if(response.status!==(options.headers?206:200)) throw new Error('HTTP '+response.status);
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(lengthBytes && bytes.length!==end-begin) throw new Error('Incomplete PDF range');
+  return bytes;
+}
+const bytes=readBytes(0,chunkSize);
 const port=new Worker(new URL('/pdfjs/pdf.worker.min.mjs',document.baseURI),{type:'module'});
 const library=import('/pdfjs/pdf.min.mjs');
 const startup=Promise.all([bytes,library]).then(async ([data,pdf])=>{
   const worker=new pdf.PDFWorker({port});
-  const source=data ? {data} : {url:new URL(url,document.baseURI).href,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true};
-  return Promise.all([pdf.getDocument({...source,worker}).promise,import('/pdfjs/pdf_viewer.mjs')]);
+  let source={data};
+  if (lengthBytes) {
+    const range=new pdf.PDFDataRangeTransport(lengthBytes,data,true);
+    range.abort=()=>controller.abort();
+    range.requestDataRange=async(begin,end)=>{
+      try { range.onDataRange(begin,await readBytes(begin,end)); }
+      catch(error) {
+        if (controller.signal.aborted) return;
+        await task.destroy();
+        const status=document.querySelector('#status');
+        status.hidden=false;
+        status.textContent='Impossible de charger le document.';
+        window.frameElement?.dispatchEvent(new Event('failed'));
+      }
+    };
+    source={range,length:lengthBytes,rangeChunkSize:chunkSize,disableStream:true,disableAutoFetch:true};
+  }
+  const task=pdf.getDocument({...source,worker});
+  return Promise.all([task.promise,import('/pdfjs/pdf_viewer.mjs')]);
 });
 const failure=new Promise((_,reject)=>port.onerror=()=>reject(new Error('PDF worker unavailable')));
 const result=Promise.race([startup,failure]).catch(error=>({error}));
@@ -57,6 +91,7 @@ footer output { min-width:44px; text-align:center }
 @media(max-width:270px){footer button,footer a,#format{min-width:0;padding:0 5px}footer{font-size:12px}}
 </style>
 <div id="pages" class="whole" tabindex="0"><div class="pdfViewer"></div></div><p id="status">Chargement…</p>
+<script>if (cover.src) document.querySelector('#status').append(cover);</script>
 <main id="latex" tabindex="0" aria-label="Transcription LaTeX" hidden></main>
 <div id="message" role="status"></div>
 <footer>
@@ -83,11 +118,23 @@ try {
   const [doc,{EventBus,PDFViewer,PDFLinkService}]=loaded;
   const eventBus=new EventBus(),linkService=new PDFLinkService({eventBus});
   const viewer=new PDFViewer({container:document.querySelector('#pages'),eventBus,linkService,removePageBorders:true});
+  // PDF.js already queues one adjacent page in the scroll direction. Only
+  // suppress offscreen work, never a visible page or its zoom detail layer.
+  const queue=viewer.renderingQueue;
+  const priority=queue.getHighestPriority.bind(queue);
+  queue.getHighestPriority=(visible,...args)=>{
+    const next=priority(visible,...args);
+    if (!next || visible.views.some(({view})=>view===next || view.detailView===next)) return next;
+    const frame=window.frameElement, connection=navigator.connection;
+    if (document.hidden || !frame || frame.inert || !latex.hidden || connection?.saveData ||
+        /2g|3g/.test(connection?.effectiveType) || !frame.closest('.reader-pane.selected')) return null;
+    return next;
+  };
   linkService.setViewer(viewer);
   linkService.setDocument(doc);
   const pages=document.querySelector('#pages'), latex=document.querySelector('#latex');
   const format=document.querySelector('#format'), message=document.querySelector('#message');
-  const available=parent.transcripts.includes(id);
+  const available=parent.transcripts.includes(id) && id;
   if (!available) format.title='Transcription indisponible';
   let page=1, size=18, timer;
   function announce(text) {
@@ -161,11 +208,22 @@ try {
   };
   eventBus.on('pagechanging',update);
   eventBus.on('scalechanging',updateZoom);
+  let withinPage=0;
+  function restorePosition() {
+    if (latex.hidden) return;
+    const section=latex.children[page-1];
+    latex.scrollTop=section.offsetTop+Math.round(withinPage*section.offsetHeight);
+  }
   function openTopic() {
     const target=Number(window.frameElement.dataset.topicPage);
     if (!Number.isInteger(target) || target<1 || target>doc.numPages) return;
     if (latex.hidden) viewer.currentPageNumber=target;
-    else latex.scrollTop=latex.children[target-1].offsetTop;
+    else {
+      page=target;
+      withinPage=0;
+      restorePosition();
+      update();
+    }
   }
   eventBus.on('pagesinit',()=>{
     viewer.currentScaleValue='page-fit';
@@ -186,19 +244,14 @@ try {
       style.rel='stylesheet';
       style.href='/latex/latex.css';
       try {
-        const [content]=await Promise.all([
-          fetch('/latex/'+id+'.json').then(r=>r.json()),
+        const [{prepareTranscript}]=await Promise.all([
+          import('/latex/transcript.mjs'),
           new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=reject;document.head.append(style)})
         ]);
-        if (!Array.isArray(content) || content.length!==doc.numPages) throw new Error('Page count mismatch');
-        latex.innerHTML=content.map((html,i)=>`<section aria-label="Page ${i+1}">${html}</section>`).join('');
-        latex.firstElementChild.insertAdjacentHTML('beforeend','<small>Transcription pilote · Les erreurs du document original peuvent subsister.</small>');
-        if (latex.querySelector('.chapter-plan')) {
-          const notice=latex.firstElementChild.lastElementChild;
-          notice.hidden=true;
-          format.title=notice.textContent;
-        }
-        if (CSS.highlights) import('/latex/highlights.mjs').then(({enableHighlights})=>enableHighlights(latex,id,announce)).catch(()=>announce('Surlignage indisponible'));
+        format.title=await prepareTranscript(latex,available,doc.numPages,id,announce);
+        // Earlier pages change height as they load, zoom or reflow.
+        const sizes=new ResizeObserver(restorePosition);
+        for (const section of latex.children) sizes.observe(section);
       } catch(error) {
         style.remove();
         announce('Transcription indisponible. Réessayez.');
@@ -211,10 +264,9 @@ try {
       window.frameElement.setAttribute('data-latex','');
       latex.hidden=false;
       format.textContent='PDF';
-      if (page!==viewer.currentPageNumber) {
-        page=viewer.currentPageNumber;
-        latex.scrollTop=latex.children[page-1].offsetTop;
-      }
+      if (page!==viewer.currentPageNumber) withinPage=0;
+      page=viewer.currentPageNumber;
+      restorePosition();
     } else {
       latex.hidden=true;
       window.frameElement.removeAttribute('data-latex');
@@ -229,9 +281,11 @@ try {
     if (latex.hidden) return;
     const current=Array.from(latex.children).findLastIndex(s=>s.offsetTop<=latex.scrollTop+8)+1;
     if (current!==page) {page=current;update()}
+    const section=latex.children[page-1];
+    withinPage=Math.max(0,latex.scrollTop-section.offsetTop)/section.offsetHeight;
   };
   latex.onclick=async event=>{
-    const button=event.target.closest('button');
+    const button=event.target.closest('.equation button');
     if (!button) return;
     try {
       await navigator.clipboard.writeText(button.parentElement.querySelector('annotation').textContent);
