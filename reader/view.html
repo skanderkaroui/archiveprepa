@@ -196,13 +196,20 @@ try {
   };
   eventBus.on('pagechanging',update);
   eventBus.on('scalechanging',updateZoom);
+  let withinPage=0;
+  function restorePosition() {
+    if (latex.hidden) return;
+    const section=latex.children[page-1];
+    latex.scrollTop=section.offsetTop+Math.round(withinPage*section.offsetHeight);
+  }
   function openTopic() {
     const target=Number(window.frameElement.dataset.topicPage);
     if (!Number.isInteger(target) || target<1 || target>doc.numPages) return;
     if (latex.hidden) viewer.currentPageNumber=target;
     else {
       page=target;
-      latex.scrollTop=latex.children[target-1].offsetTop;
+      withinPage=0;
+      restorePosition();
       update();
     }
   }
@@ -217,7 +224,6 @@ try {
   });
   eventBus.on('pagerendered',()=>{document.querySelector('#status').hidden=true;notify('painted')},{once:true});
   viewer.setDocument(doc);
-  let withinPage=0;
   format.onclick=async()=>{
     if (!latex.childElementCount) {
       format.disabled=true;
@@ -231,6 +237,9 @@ try {
           new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=reject;document.head.append(style)})
         ]);
         format.title=await prepareTranscript(latex,available,doc.numPages,id,announce);
+        // Earlier pages change height as they load, zoom or reflow.
+        const sizes=new ResizeObserver(restorePosition);
+        for (const section of latex.children) sizes.observe(section);
       } catch(error) {
         style.remove();
         announce('Transcription indisponible. Réessayez.');
@@ -245,11 +254,8 @@ try {
       format.textContent='PDF';
       if (page!==viewer.currentPageNumber) withinPage=0;
       page=viewer.currentPageNumber;
-      const section=latex.children[page-1];
-      latex.scrollTop=section.offsetTop+Math.min(withinPage,section.offsetHeight-10);
+      restorePosition();
     } else {
-      latex.onscroll();
-      withinPage=Math.max(0,latex.scrollTop-latex.children[page-1].offsetTop);
       latex.hidden=true;
       window.frameElement.removeAttribute('data-latex');
       pages.inert=false;
@@ -263,6 +269,8 @@ try {
     if (latex.hidden) return;
     const current=Array.from(latex.children).findLastIndex(s=>s.offsetTop<=latex.scrollTop+8)+1;
     if (current!==page) {page=current;update()}
+    const section=latex.children[page-1];
+    withinPage=Math.max(0,latex.scrollTop-section.offsetTop)/section.offsetHeight;
   };
   latex.onclick=async event=>{
     const button=event.target.closest('.equation button');

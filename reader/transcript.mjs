@@ -26,16 +26,8 @@ export async function prepareTranscript(reader, source, count, id, announce) {
       const template = document.createElement('template');
       template.innerHTML = html;
       if (typeof html !== 'string' || template.content.textContent.length !== lengths[i]) throw new Error('Invalid page');
-      // A previous page can finish after a jump to a later page.
-      const next = section.nextElementSibling;
-      const distance = next && !reader.hidden ? reader.scrollTop - next.offsetTop : -Infinity;
-      if (distance >= -1) reader.style.overflowAnchor = 'none';
       section.append(template.content);
       section.removeAttribute('aria-busy');
-      if (distance >= -1) {
-        reader.scrollTop = next.offsetTop + distance;
-        requestAnimationFrame(() => reader.style.overflowAnchor = '');
-      }
     } catch {
       section.setAttribute('aria-busy','false');
       const retry = document.createElement('button');
