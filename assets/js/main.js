@@ -1142,6 +1142,7 @@
 				var activeIndex = -1;
 
 				var items = buildIndex();
+				var topicsUrl = $container.attr('data-topics');
 				var isOpen = false;
 				var previousFocus = null;
 				var searchFrame = null;
@@ -1259,6 +1260,18 @@
 				for (var i = 0; i < items.length; i++) {
 					var item = items[i];
 					var haystack = item.combinedNormalized || item.normalized;
+					var missing = normalizedTokens.filter(function(token) { return haystack.indexOf(token) === -1; });
+					var topicTokens = missing.length ? missing : normalizedTokens;
+					var topic = null;
+					if (item.topics && topicTokens.some(function(token) { return token.length >= 3; })) {
+						topic = item.topics.find(function(entry) {
+							return topicTokens.every(function(token) { return entry.normalized.indexOf(token) !== -1; });
+						});
+						if (topic && missing.length) {
+							matches.push({ itemIndex: i, score: 200, topic: topic });
+							continue;
+						}
+					}
 					var matched = true;
 					var fuzzyPenalty = 0;
 					var hadDirectMatch = false;
@@ -1321,6 +1334,7 @@
 
 						matches.push({
 							itemIndex: i,
+							topic: topic,
 							score: score
 						});
 					}
@@ -1345,7 +1359,9 @@
 						var textHtml = highlightWordwise(matchItem.text, normalizedTokens);
 						var contextHtml = '';
 
-						if (matchItem.displayContext)
+						if (matches[n].topic)
+							contextHtml = '<span class="page-search__context" title="' + escapeHtml(matches[n].topic.label) + '">p. ' + matches[n].topic.page + '</span>';
+						else if (matchItem.displayContext)
 							contextHtml = '<span class="page-search__context">' + escapeHtml(matchItem.displayContext) + '</span>';
 
 						frag += '<li class="page-search__result" role="option" data-match-index="' + matchIndex + '" data-result-pos="' + n + '">' +
@@ -1420,6 +1436,11 @@
 					closeModal(false);
 					setActiveResult(-1);
 
+					if (item.driveId) {
+						window.location.assign('https://drive.google.com/file/d/' + encodeURIComponent(item.driveId) + '/view');
+						return;
+					}
+
 					var panelId = item.panelId;
 					var targetHash = panelId ? '#' + panelId : null;
 
@@ -1465,24 +1486,34 @@
 
 					isOpen = true;
 					previousFocus = document.activeElement;
+					if (topicsUrl) {
+						var url = topicsUrl;
+						topicsUrl = null;
+						$.getJSON(url).done(function(index) {
+							// Folder PDFs have no individual anchor on the class page.
+							Object.keys(index.folders || {}).forEach(function(id) {
+								var title = index.folders[id][0];
+								var normalized = normalizeTerm(title);
+								items.push({ driveId: id, text: title, normalized: normalized, searchTokens: normalized.split(/\s+/) });
+							});
+							items.forEach(function(item) {
+								var entries = item.driveId ? index.folders[item.driveId][1] : index[item.href];
+								item.topics = (entries || []).map(function(entry) {
+									return { page: Number(entry[0]), label: entry[1], normalized: normalizeTerm(entry[1]) };
+								});
+							});
+							if (isOpen && $input.val()) performSearch($input.val());
+						}).fail(function() { topicsUrl = url; });
+					}
 
-					$container.removeAttr('hidden');
-					if (window.requestAnimationFrame)
-						window.requestAnimationFrame(function() {
-							$container.addClass('is-visible');
-						});
-					else
-						$container.addClass('is-visible');
-
+					$container.removeAttr('hidden').addClass('is-visible');
 					$body.addClass('is-search-open');
 
 					$(document)
 						.on('keydown' + namespace, handleKeydown)
 						.on('mousedown' + namespace, handleOutsideMouseDown);
 
-					window.setTimeout(function() {
-						$input.trigger('focus');
-					}, 10);
+					$input.trigger('focus');
 
 					var existingQuery = ($input.val() || '').trim();
 
