@@ -950,6 +950,7 @@
 		}
 
 		function selectPane(pane) {
+			if (workspace.hasClass('split') && $body.hasClass('shelf-open')) clearTimeout(hoverTimer);
 			var file = pane.data('file');
 			origin = file.link;
 			workspace.find('.reader-pane').removeClass('selected').find('.pane-title').attr('aria-pressed', 'false');
@@ -1014,7 +1015,7 @@
 				if (e.type === 'keydown' && !delta && e.key !== 'Enter') return;
 				e.preventDefault();
 				resizePane(delta ? Number(this.getAttribute('aria-valuenow')) + delta : 50);
-			}).on('click', '.pane-title', function() {
+			}).on('click', '.pane-title, .drive-format', function() {
 				selectPane($(this).closest('.reader-pane'));
 			}).on('click', '.pane-close', function() {
 				$(this).closest('.reader-pane').remove();
