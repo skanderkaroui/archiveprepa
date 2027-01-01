@@ -1435,7 +1435,7 @@
 					var delay = switching ? 45 : 120;
 					if (pointer) delay = switching ? 15 : 50;
 					previewTimer = setTimeout(function() {
-						preview.src = 'https://drive.google.com/thumbnail?sz=w480&id=' + encodeURIComponent(id);
+						preview.src = window.readerPreviews?.[id] || 'https://drive.google.com/thumbnail?sz=w480&id=' + encodeURIComponent(id);
 					}, delay);
 				}
 

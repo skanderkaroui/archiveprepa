@@ -7,6 +7,14 @@ window.addEventListener('pointerdown', activatePane, true);
 window.addEventListener('focus', activatePane);
 const id=window.frameElement.dataset.pdf;
 const url='/'+id+'.pdf?v='+parent.readerFiles[id];
+const cover=new Image();
+if (parent.readerPreviews[id] && !(Number(window.frameElement.dataset.topicPage)>1) && !navigator.connection?.saveData) {
+  cover.alt='';
+  cover.style.cssText='position:fixed;inset:4px 4px 48px;width:calc(100% - 8px);height:calc(100% - 52px);object-fit:contain;pointer-events:none;background:#202124';
+  cover.hidden=true;
+  cover.onload=()=>cover.hidden=Number(window.frameElement?.dataset.topicPage)>1;
+  cover.src=parent.readerPreviews[id];
+}
 // Start small downloads immediately. Let PDF.js request large files in ranges.
 const bytes=parent.largeFiles.includes(id) ? null : fetch(url).then(response=>{
   if(!response.ok) throw new Error('HTTP '+response.status);
@@ -57,6 +65,7 @@ footer output { min-width:44px; text-align:center }
 @media(max-width:270px){footer button,footer a,#format{min-width:0;padding:0 5px}footer{font-size:12px}}
 </style>
 <div id="pages" class="whole" tabindex="0"><div class="pdfViewer"></div></div><p id="status">Chargement…</p>
+<script>if (cover.src) document.querySelector('#status').append(cover);</script>
 <main id="latex" tabindex="0" aria-label="Transcription LaTeX" hidden></main>
 <div id="message" role="status"></div>
 <footer>

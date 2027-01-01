@@ -8,7 +8,7 @@ pdf=$out/node_modules/pdfjs-dist
 katex=$out/node_modules/katex
 dest=$out/public
 rm -rf "$dest"
-mkdir -p "$dest/pdfjs" "$dest/assets/topics" "$dest/latex/fonts"
+mkdir -p "$dest/pdfjs" "$dest/assets/topics" "$dest/latex/fonts" "$dest/previews"
 cp "$serif/files/source-serif-4-latin-wght-normal.woff2" "$dest/latex/fonts/"
 cp "$serif/LICENSE" "$dest/latex/fonts/source-serif-4-LICENSE.txt"
 cp reader/highlights.mjs "$dest/latex/"
@@ -47,10 +47,11 @@ for (const [id, [name, count]] of Object.entries(books)) {
   writeFileSync(`.amp/in/reader-test/public/latex/${id}.json`, JSON.stringify(pages));
 }
 const shell = JSON.stringify(readFileSync('reader/view.html', 'utf8')).replaceAll('<', '\\u003c');
+import { existsSync, copyFileSync } from 'node:fs';
 const keys = {};
 for (const slug of ['1mp','1pc','2mp','2pc','bg']) {
   const {folders, ...links} = JSON.parse(readFileSync(`assets/topics/${slug}.json`));
-  const files = {}, large = [];
+  const files = {}, large = [], previews = {};
   for (const link of [...Object.keys(links), ...Object.keys(folders || {})]) {
     const id = link.match(/[\w-]{20,}/)?.[0];
     if (!Object.hasOwn(manifest,id) || Object.hasOwn(files,id)) continue;
@@ -60,10 +61,16 @@ for (const slug of ['1mp','1pc','2mp','2pc','bg']) {
     const version = sha256.slice(0,24);
     files[id] = version;
     keys[id+'.pdf'] = {key,size,version};
+    const preview = `.amp/in/migration/previews/${id}.webp`;
+    if (existsSync(preview)) {
+      previews[id] = `/previews/${version}.webp`;
+      copyFileSync(preview, `.amp/in/reader-test/public${previews[id]}`);
+    }
     if (size > 4*1024*1024) large.push(id);
   }
   const config = `<script>if (!location.search.includes('drive')) {
     window.readerFiles = ${JSON.stringify(files)};
+    window.readerPreviews = ${JSON.stringify(previews)};
     window.largeFiles = ${JSON.stringify(large)};
     window.transcripts = ${JSON.stringify(Object.keys(books))};
     window.readerShell = ${shell};
