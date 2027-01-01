@@ -176,6 +176,11 @@ try {
         if (!Array.isArray(content) || content.length!==doc.numPages) throw new Error('Page count mismatch');
         latex.innerHTML=content.map((html,i)=>`<section aria-label="Page ${i+1}">${html}</section>`).join('');
         latex.firstElementChild.insertAdjacentHTML('beforeend','<small>Transcription pilote · Les erreurs du document original peuvent subsister.</small>');
+        if (latex.querySelector('.chapter-plan')) {
+          const notice=latex.firstElementChild.lastElementChild;
+          notice.hidden=true;
+          format.title=notice.textContent;
+        }
         if (CSS.highlights) import('/latex/highlights.mjs').then(({enableHighlights})=>enableHighlights(latex,id,announce)).catch(()=>announce('Surlignage indisponible'));
       } catch(error) {
         style.remove();

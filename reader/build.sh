@@ -31,7 +31,13 @@ for (const [id, [name, count]] of Object.entries(books)) {
   const pages = Array.from({length: count}, (_, i) => renderPage(`reader/latex/${name}/${i+1}.tex`));
   if (name==='integrales') {
     pages[count-1]+='<img src="/latex/gamma.png" width="236" height="359" alt="La fonction Gamma décroît de plus l’infini à son minimum entre 1 et 2, puis croît vers plus l’infini.">';
-    pages[0]+='<small>© Jean-Louis Rouget, 2015. Tous droits réservés. · maths-france.fr</small>';
+    pages[0]=pages[0].replace(/<p>(.*?) … (page \d+)<\/p>/g,'<p><span>$1</span><span class="leader"> … </span><span>$2</span></p>');
+    const credit='© Jean-Louis Rouget, 2015. Tous droits réservés.';
+    // Preserve the original text offsets for highlights saved before footers repeated.
+    pages[0]+=`<small hidden>${credit} · maths-france.fr</small>`;
+    pages.forEach((html,i)=>{
+      pages[i]=`<div class="${i===0?'chapter-plan':'chapter-body'}">${html}</div><div class="page-credit" data-credit="${credit}" data-site="http://www.maths-france.fr"><span data-page="${i+1}"></span></div>`;
+    });
   }
   writeFileSync(`.amp/in/reader-test/public/latex/${id}.json`, JSON.stringify(pages));
 }
