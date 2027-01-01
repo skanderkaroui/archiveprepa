@@ -15,7 +15,10 @@ export default {
         return new Response(null,{status:416,headers:{'Content-Range':`bytes */${size}`}});
       }
     }
-    const cached = await caches.default.match(request);
+    // Different Drive IDs can share an object. Never mix ranges across versions.
+    const cacheKey = request.method==='GET' && size<=4*1024*1024 &&
+      new Request(new URL('/objects/'+key,url),{headers:request.headers});
+    const cached = cacheKey && await caches.default.match(cacheKey);
     if (cached) {
       const response = new Response(cached.body,cached);
       response.headers.set('X-Reader-Source','edge');
@@ -33,7 +36,7 @@ export default {
     const response = new Response(object.body,{headers});
     // PDF.js cancels its initial GET on range-capable hosts. Cloning it would
     // keep downloading the entire object even after the reader moves on.
-    if (request.method==='GET' && size<=4*1024*1024) ctx.waitUntil(caches.default.put(request,response.clone()));
+    if (cacheKey) ctx.waitUntil(caches.default.put(cacheKey,response.clone()));
     return response;
   }
 };
