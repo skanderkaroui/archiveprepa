@@ -25,21 +25,33 @@ const result=Promise.race([startup,failure]).catch(error=>({error}));
 <link rel="stylesheet" href="/pdfjs/pdf_viewer.css">
 <style>
 body{margin:0;background:#202124;color:white;font:14px system-ui}#pages{position:absolute;inset:0 0 44px;overflow:auto;overscroll-behavior:contain}footer{position:fixed;bottom:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center;gap:12px}button,a{display:grid;place-items:center;font:inherit;color:inherit;border:none;background:none;cursor:pointer;min-width:44px;height:44px;text-decoration:none}button{font-size:21px}button:hover,a:hover{background:#ffffff20}output{font-variant-numeric:tabular-nums}#status{text-align:center;margin-top:30vh}
+#pages.whole { inset:8px 16px 52px }
 footer a { position:relative; border-radius:9px }
+footer a::before { right:0 }
 footer a::before { content:attr(aria-label); position:absolute; bottom:calc(100% + 6px); background:#161718; color:white; padding:6px 10px; border-radius:7px; font-size:13px; visibility:hidden; pointer-events:none }
 footer a:focus-visible::before, footer a.hovered::before { visibility:visible }
-footer { gap:clamp(2px, 2vw, 12px) }
+footer { gap:0; font-variant-numeric:tabular-nums }
+footer button { border-radius:8px }
+footer button:disabled { opacity:.45; cursor:default }
+footer output { min-width:44px; text-align:center }
+#position { color:#cdd1d6; padding-right:10px; border-right:1px solid #ffffff38 }
+#fit { margin-inline:4px }
+#fit.width .corners, #fit:not(.width) .arrows, #fit[hidden] { display:none }
+@media(max-width:340px){footer button,footer a{min-width:36px}#fit{margin:0}#position{padding-right:4px}}
+@media(max-width:290px){#position{display:none}}
 #format { font-size:14px; font-weight:500; min-width:58px; border-radius:8px }
 #format:disabled { opacity:.55; cursor:wait }
 #message { position:fixed; bottom:52px; left:50%; transform:translateX(-50%); background:#202124; padding:6px 12px; border-radius:8px; pointer-events:none; width:max-content; max-width:80% }
 #message:empty { display:none }
 @media(max-width:270px){footer button,footer a,#format{min-width:0;padding:0 5px}footer{font-size:12px}}
 </style>
-<div id="pages" tabindex="0"><div class="pdfViewer"></div></div><p id="status">Chargement…</p>
+<div id="pages" class="whole" tabindex="0"><div class="pdfViewer"></div></div><p id="status">Chargement…</p>
 <main id="latex" tabindex="0" aria-label="Transcription LaTeX" hidden></main>
 <div id="message" role="status"></div>
 <footer>
-  <button aria-label="Réduire">−</button><output></output><button aria-label="Agrandir">+</button>
+  <output id="position" aria-label="Page"></output>
+  <button id="out" aria-label="Réduire" disabled>−</button><output id="zoom" aria-label="Zoom"></output><button id="in" aria-label="Agrandir" disabled>+</button>
+  <button id="fit" aria-label="Ajuster à la page" disabled><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="corners" d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M8 7h8v10H8z"/><path class="arrows" d="M2 5v14M22 5v14M5 12h14M9 8l-4 4 4 4m6-8 4 4-4 4"/></svg></button>
   <button id="format" disabled>LaTeX</button>
   <a download aria-label="Télécharger"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></a>
 </footer>
@@ -54,7 +66,7 @@ try {
   if(loaded.error) throw loaded.error;
   const [doc,{EventBus,PDFViewer,PDFLinkService}]=loaded;
   const eventBus=new EventBus(),linkService=new PDFLinkService({eventBus});
-  const viewer=new PDFViewer({container:document.querySelector('#pages'),eventBus,linkService});
+  const viewer=new PDFViewer({container:document.querySelector('#pages'),eventBus,linkService,removePageBorders:true});
   linkService.setViewer(viewer);
   linkService.setDocument(doc);
   const pages=document.querySelector('#pages'), latex=document.querySelector('#latex');
@@ -65,9 +77,30 @@ try {
     clearTimeout(timer);
     timer=setTimeout(()=>message.textContent='',2500);
   }
-  const update=()=>document.querySelector('output').value=(latex.hidden?viewer.currentPageNumber:page)+' / '+doc.numPages;
+  const fit=document.querySelector('#fit'), zoom=document.querySelector('#zoom');
+  const out=document.querySelector('#out'), plus=document.querySelector('#in');
+  const update=()=>document.querySelector('#position').value=(latex.hidden?viewer.currentPageNumber:page)+' / '+doc.numPages;
+  function updateZoom() {
+    const pdf=latex.hidden, width=viewer.currentScaleValue==='page-fit';
+    zoom.value=Math.round(100*(pdf?viewer.currentScale:size/18))+'%';
+    out.disabled=pdf?viewer.currentScale<=.1:size<=13;
+    plus.disabled=pdf?viewer.currentScale>=5:size>=32;
+    fit.hidden=!pdf;
+    fit.classList.toggle('width',width);
+    fit.title=width?'Ajuster à la largeur':'Ajuster à la page';
+    fit.setAttribute('aria-label',fit.title);
+  }
+  fit.onclick=()=>{
+    const current=viewer.currentPageNumber;
+    const whole=viewer.currentScaleValue!=='page-fit';
+    pages.classList.toggle('whole',whole);
+    viewer.currentScaleValue=whole?'page-fit':'page-width';
+    viewer.currentPageNumber=current;
+    pages.scrollLeft=0;
+  };
   eventBus.on('pagechanging',update);
-  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-width';update();format.disabled=false});
+  eventBus.on('scalechanging',updateZoom);
+  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-fit';update();updateZoom();fit.disabled=format.disabled=false});
   eventBus.on('pagerendered',()=>{document.querySelector('#status').hidden=true;notify('painted')},{once:true});
   viewer.setDocument(doc);
   format.onclick=async()=>{
@@ -110,6 +143,7 @@ try {
       if (page!==viewer.currentPageNumber) viewer.currentPageNumber=page;
     }
     update();
+    updateZoom();
   };
   latex.onscroll=()=>{
     if (latex.hidden) return;
@@ -124,13 +158,20 @@ try {
       announce('Formule copiée');
     } catch { announce('Copie impossible') }
   };
-  document.querySelectorAll('footer button:not(#format)').forEach((button,i)=>button.onclick=()=>{
-    if (latex.hidden) viewer.currentScale=Math.min(5,Math.max(.25,viewer.currentScale*(i?1.2:1/1.2)));
+  [out,plus].forEach((button,i)=>button.onclick=()=>{
+    if (latex.hidden) {
+      pages.classList.remove('whole');
+      viewer.currentScale=Math.min(5,Math.max(.1,viewer.currentScale*(i?1.2:1/1.2)));
+    }
     else {
       size=Math.min(32,Math.max(13,size+(i?2:-2)));
       latex.style.fontSize=size+'px';
+      updateZoom();
     }
   });
-  window.onresize=()=>{if(viewer.currentScaleValue==='page-width')viewer.currentScaleValue='page-width'};
+  window.onresize=()=>{
+    const mode=viewer.currentScaleValue;
+    if(mode==='page-fit'||mode==='page-width') viewer.currentScaleValue=mode;
+  };
 }catch(error){console.error(error);document.querySelector('#status').textContent='Impossible de charger le document.';notify('failed')}
 </script></html>
