@@ -4,13 +4,13 @@
 		<title>1ère et 2ème BG</title>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-	<link rel="preconnect" href="https://fonts.googleapis.com">
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap">
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
-	<link rel="stylesheet" href="assets/css/main.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+    <link rel="stylesheet" href="assets/css/main.css" />
 		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
 	</head>
 	<body class="is-preload">
@@ -18,57 +18,187 @@
 			<div id="wrapper">
 
 				<!-- Nav -->
-		<nav id="nav">
-			<a href="#" class="icon solid fa-home" title="Menu" aria-label="Menu"><span>Menu</span></a>
-			<a href="#doc" class="icon solid fa-folder" title="Algèbre" aria-label="Algèbre"><span>Algèbre</span></a>
-		</nav>
+				<nav id="nav">
+					<a href="#" class="icon solid fa-home" title="Menu" aria-label="Menu"><span>Menu</span></a>
+					<a href="#bio" class="icon solid fa-leaf" title="Biologie" aria-label="Biologie"><span>Biologie</span></a>
+					<a href="#geo" class="icon solid fa-mountain" title="Géologie" aria-label="Géologie"><span>Géologie</span></a>
+					<a href="#chi" class="icon solid fa-vial" title="Chimie" aria-label="Chimie"><span>Chimie</span></a>
+					<a href="#phy" class="icon solid fa-atom" title="Physique" aria-label="Physique"><span>Physique</span></a>
+					<a href="#mat" class="icon solid fa-infinity" title="Maths" aria-label="Maths"><span>Maths</span></a>
+					<a href="#inf" class="icon solid fa-laptop" title="Info" aria-label="Info"><span>Info</span></a>
+					<a href="#bg-search" class="icon solid fa-search search-trigger" title="Recherche" aria-label="Recherche" aria-haspopup="dialog" data-search-target="bg-search"><span>Recherche</span></a>
+				</nav>
 
-				<!-- Main -->
-					<div id="main">
+				<div class="page-search" id="bg-search" role="dialog" aria-modal="true" aria-labelledby="bg-search-input" hidden>
+					<div class="page-search__overlay" data-search-close></div>
+					<div class="page-search__panel" role="document">
+						<div class="page-search__field">
+							<span class="page-search__icon fas fa-search" aria-hidden="true"></span>
+							<label for="bg-search-input" class="sr-only">Rechercher</label>
+							<input type="search" id="bg-search-input" class="page-search__input" placeholder="Rechercher un document…" autocomplete="off" />
+						</div>
+						<ul class="page-search__results" role="listbox" aria-live="polite"></ul>
+					</div>
+				</div>
+
+			<!-- Main -->
+				<div id="main">
 
 						<!-- Menu -->
 							<article id="home" class="panel intro">
 								<header>
 									<h1>BG</h1>
-									<p>Prière de demander l'accès aux documents depuis cet email : <a href="mailto:omerajjabi@gmail.com">omerajjabi@gmail.com</a> </p>
+									<p>Si vous accédez à partir d'un téléphone, balayer les icônes horizontalement pour visualiser toutes les matières </p>
 								</header>
 								<a></a>
 							</article>
 
 						<!-- Work -->
-						<article id="doc" class="panel">
-							<header>
-								<h2>DOCUMENTS</h2>
-							</header>
+							<article id="bio" class="panel">
+								<header>
+									<h2>BIOLOGIE</h2>
+								</header>
 								<div class="row">
 									<div class="col-4 col-6-medium col-12-small">
-										<ul class="resource-list">
-											<li><a href="https://drive.google.com/open?id=1dm2tsP-JfSI7-Sh1pEHyBTiqMYuZbWu_">BA1</a></li>
-                                            <li><a href="https://drive.google.com/open?id=11QQsKBJfyjuI_6a0nSUjsb8-mNX3AeH6">BA2</a></li>   
-                                            <li><a href="https://drive.google.com/open?id=1BU79gOnJbk0cOSJLWFhvOAdR6Qy42TwX">BA3</a></li> 
-                                            <li><a href="https://drive.google.com/open?id=1u2DOsyhq9Ge1IW_u_qAEzqx9KvCsRoH7">Biochimie</a></li> 
-                                            <li><a href="https://drive.google.com/open?id=17CtpIXqlulhXbnBQnqCDp1c_yUy7EQSH">Biologie Végétale</a></li> 
-                                            <li><a href="https://drive.google.com/open?id=1LTgs9x0ONiJTP5tLSk_JMBXN2k_MbCfP">Chimie inorganique 1</a></li> 
-                                            <li><a href="https://drive.google.com/open?id=1S_35Ct6_1PiuFj_UXiJCq9hMXXidF4vW">Chimie inorganique 2</a></li> 
-                                            <li><a href="https://drive.google.com/open?id=1mt0nxNnoUC3CXoHvMb3iSkyMz7_5ouJ7">Chimie inorganique 2</a></li> 
-                                            <li><a href="https://drive.google.com/open?id=1Omq_X8Z8iyQKjpGr_tiytsisE1A9IOfb">Génétique1</a></li> 
-                                            <li><a href="https://drive.google.com/open?id=1_V0xE7GElMq7hyntO5bezhOB_6co4wyk">Génétique2</a></li> 
-                                            <li><a href="https://drive.google.com/open?id=1hSmE2Bxd6hSMaI9dqk-Od-sHnsxKDpF1">Géologie1</a></li> 
-                                            <li><a href="https://drive.google.com/file/d/14nYvFeHFG2sPvsM8eWYPTkR7xmMKilUM">Géologie2</a></li> 
-                                            <li><a href="https://drive.google.com/open?id=1SVVi9JDoNCbrARo7wt69Duaq-VdbMzjo">Physique BG1</a></li> 
-                                            <li><a href="https://drive.google.com/file/d/15PrlHeiueA15JU95VwLmuA4qKRj3SsPu">Physique BG2</a></li> 
-										</ul>
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">1ère année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/1BJLjX8Rx7beFvDwexhwjIm8eToq5cV5T/view">BA1</a></li>
+												<li><a href="https://drive.google.com/file/d/1ArO-P7H4-sl431sid0D9WEow-JqFo-6i/view">BA2</a></li>
+												<li><a href="https://drive.google.com/file/d/1s8grXi1EwkeBAPaUNGlcwIV48DEkvQRw/view">Biologie végétale</a></li>
+												<li><a href="https://drive.google.com/file/d/1MOEGsJEfVMGBqB0o1kxKreEW7XFn0d5j/view">Génétique 1</a></li>
+												<li><a href="https://docs.google.com/document/d/1_ied9n4FQ-hApZsnefunIrLnfg4IjURZlP8GzqggQ08/edit">ADN</a></li>
+											</ul>
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">2ème année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/1t7bd69RMkD9MNPjFMsz3w_QlLlqJNgSL/view">BA3</a></li>
+												<li><a href="https://drive.google.com/file/d/1WIgc--_GjfmJ4jtNx6_Oti_ITDf05zH0/view">Biochimie</a></li>
+												<li><a href="https://drive.google.com/file/d/1lGkoGjEtl8nanMVjVcIZoriH3CmiWAzT/view">Botanique</a></li>
+												<li><a href="https://drive.google.com/file/d/1J_FMRQRdcP2CvYA-eHIma7kICZInUe9Z/view">Génétique 2</a></li>
+												<li><a href="https://drive.google.com/file/d/1YFDq0Smo0_BzhaExtmRa-nPALGfqogwN/view">Physiologie animale</a></li>
+												<li><a href="https://drive.google.com/file/d/1ldJLkujeXLEJrq2zMf2EtS8yoCx7oqdw/view">Physiologie végétale</a></li>
+											</ul>
 									</div>
 								</div>
-						</article>
-					
+							</article>
+
+							<article id="geo" class="panel">
+								<header>
+									<h2>GÉOLOGIE</h2>
+								</header>
+								<div class="row">
+									<div class="col-4 col-6-medium col-12-small">
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">1ère année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/16Yo2JqUQBeeWXveWRt9UM1af1FrechWa/view">Géologie 1</a></li>
+											</ul>
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">2ème année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/10XClfAgbfwebCB6R3_1N40x_Fofjzd7M/view">Géologie 2</a></li>
+											</ul>
+									</div>
+								</div>
+							</article>
+
+							<article id="chi" class="panel">
+								<header>
+									<h2>CHIMIE</h2>
+								</header>
+								<div class="row">
+									<div class="col-4 col-6-medium col-12-small">
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">1ère année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/1vKqk7-wptMHob55sMcYnV2SNHV2_OwDJ/view">Chimie inorganique 1</a></li>
+												<li><a href="https://drive.google.com/file/d/1qZ3LqGb6mYvK4962i2MoRQogAR4okSBW/view">Chimie organique 1</a></li>
+											</ul>
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">2ème année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/1umkYkL_apXNs4frcnvspinQS_rK23oct/view">Chimie inorganique 2</a></li>
+												<li><a href="https://drive.google.com/file/d/1u54r6y_D0iSdSOwglBsf3UsdcHst8_MP/view">Chimie organique 2</a></li>
+											</ul>
+									</div>
+								</div>
+							</article>
+
+							<article id="phy" class="panel">
+								<header>
+									<h2>PHYSIQUE</h2>
+								</header>
+								<div class="row">
+									<div class="col-4 col-6-medium col-12-small">
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">1ère année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/1TWKIdOvMx5DUsEPfRJokgalzPWlasPCP/view">Physique BG1</a></li>
+											</ul>
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">2ème année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/1tbNETPHznzeRlkMK3SbNv5kToTpntL6u/view">Physique BG2</a></li>
+											</ul>
+									</div>
+								</div>
+							</article>
+
+							<article id="mat" class="panel">
+								<header>
+									<h2>MATHS</h2>
+								</header>
+								<div class="row">
+									<div class="col-4 col-6-medium col-12-small">
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">1ère année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/1Mcmbc6cv17_S3dk5XpR8HwUdi82myUxV/view">Math 1</a></li>
+											</ul>
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">2ème année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/1DoOM9gim2JyUJhL0ALgbuOUG4OYVCS_B/view">Math 2</a></li>
+											</ul>
+									</div>
+								</div>
+							</article>
+
+							<article id="inf" class="panel">
+								<header>
+									<h2>INFO</h2>
+								</header>
+								<div class="row">
+									<div class="col-4 col-6-medium col-12-small">
+											<label class="icon solid  fa-regular fa-folder">
+												<i class="menuh4">2ème année</i>
+											</label>
+											<ul class="resource-list">
+												<li><a href="https://drive.google.com/file/d/19ZNmKkqseZmvm-DKMJVD8hG_D_FlQjuC/view">Info 1 et 2</a></li>
+											</ul>
+									</div>
+								</div>
+							</article>
+
+					</div>
+
 				<!-- Footer -->
 					<div id="footer">
 						<ul class="copyright">
-							<li>&copy; archiveprepa 2022 </li>
+							<li> archiveprepa &copy;  2022 </li>
 						</ul>
 					</div>
-				</div>
 
 			</div>
 
