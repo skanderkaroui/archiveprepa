@@ -7,8 +7,8 @@ window.addEventListener('pointerdown', activatePane, true);
 window.addEventListener('focus', activatePane);
 const id=window.frameElement.dataset.pdf;
 const url='/'+id+'.pdf';
-// Fetch only the selected pilot file, in parallel with the parser and viewer.
-const bytes=fetch(url).then(response=>{
+// Start small downloads immediately. Let PDF.js request large files in ranges.
+const bytes=parent.largeFiles.includes(id) ? null : fetch(url).then(response=>{
   if(!response.ok) throw new Error('HTTP '+response.status);
   return response.arrayBuffer();
 });
@@ -16,7 +16,8 @@ const port=new Worker(new URL('/pdfjs/pdf.worker.min.mjs',document.baseURI),{typ
 const library=import('/pdfjs/pdf.min.mjs');
 const startup=Promise.all([bytes,library]).then(async ([data,pdf])=>{
   const worker=new pdf.PDFWorker({port});
-  return Promise.all([pdf.getDocument({data,worker}).promise,import('/pdfjs/pdf_viewer.mjs')]);
+  const source=data ? {data} : {url:new URL(url,document.baseURI).href,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true};
+  return Promise.all([pdf.getDocument({...source,worker}).promise,import('/pdfjs/pdf_viewer.mjs')]);
 });
 const failure=new Promise((_,reject)=>port.onerror=()=>reject(new Error('PDF worker unavailable')));
 const result=Promise.race([startup,failure]).catch(error=>({error}));
@@ -86,6 +87,8 @@ try {
   linkService.setDocument(doc);
   const pages=document.querySelector('#pages'), latex=document.querySelector('#latex');
   const format=document.querySelector('#format'), message=document.querySelector('#message');
+  const available=parent.transcripts.includes(id);
+  if (!available) format.title='Transcription indisponible';
   let page=1, size=18, timer;
   function announce(text) {
     message.textContent=text;
@@ -158,7 +161,7 @@ try {
   };
   eventBus.on('pagechanging',update);
   eventBus.on('scalechanging',updateZoom);
-  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-fit';update();updateZoom();fit.disabled=format.disabled=false});
+  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-fit';update();updateZoom();fit.disabled=false;format.disabled=!available});
   eventBus.on('pagerendered',()=>{document.querySelector('#status').hidden=true;notify('painted')},{once:true});
   viewer.setDocument(doc);
   format.onclick=async()=>{
