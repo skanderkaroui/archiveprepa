@@ -10,7 +10,7 @@ footer { font-family:'Instrument Sans',sans-serif }
 #latex section + section { border-top:1px solid #dce0e4 }
 #latex img { display:block; max-width:100%; height:auto; margin:auto }
 #latex small { display:block; color:#525963; margin-top:1.5em; font-size:.83em }
-#latex p { overflow-x:auto; padding-block:.25em; margin:.2em 0 }
+#latex p { overflow-x:auto; overflow-wrap:normal; text-wrap:pretty; padding-block:.25em; margin:.2em 0 }
 #latex h2, #latex h3 { font:600 1.08em/1.3 'Instrument Sans',sans-serif; text-wrap:pretty; margin:1.3em 0 .5em; color:#293440 }
 #latex h2 { font-size:1.34em; letter-spacing:-.02em }
 #latex h2 + h2 { font-size:1.12em; margin-top:1em }
