@@ -17,7 +17,7 @@ cp "$pdf"/build/*min.mjs "$pdf"/web/pdf_viewer.css "$pdf"/web/pdf_viewer.mjs "$p
 cp -R "$pdf/web/images" "$dest/pdfjs/"
 cp -R assets/css assets/js assets/fonts "$dest/assets/"
 cp assets/topics/2mp.json "$dest/assets/topics/"
-cp reader/_headers favicon.svg apple-touch-icon.png "$dest/"
+cp reader/_headers favicon.svg apple-touch-icon.png integration.html integration.tex "$dest/"
 rm -f "$dest/view.html"
 cp reader/worker.js "$out/"
 node --input-type=module > "$dest/2mp.html" <<'JS'

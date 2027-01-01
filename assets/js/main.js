@@ -1108,6 +1108,20 @@
 			selectPane(pane);
 			var pages = pane.find('.pane-content');
 			var local = window.readerFiles && window.readerFiles.includes(id);
+			pane.find('.drive-format').remove();
+			if (!local) {
+				var excerpt = {
+					'18Y4J_SdjlUlRkzVeUoocScIfilHKjEFS': ['integration.html#ipeit', 'Exercices 1 à 9'],
+					'1THGXvgry-s1JEUKayu3JePImCaxuahB0': ['integration.html#ipein', 'Exercice 4']
+				}[id];
+				var bar = $('<div class="drive-format"></div>').appendTo(pane);
+				if (excerpt) {
+					$('<a target="_blank" rel="noopener">LaTeX ↗</a>').attr('href', excerpt[0]).appendTo(bar);
+					bar.append($('<span>').text(excerpt[1]));
+				} else {
+					bar.append('<button type="button" disabled>LaTeX</button><span>Transcription indisponible</span>');
+				}
+			}
 			var current = pages.children(':not([inert])');
 			var pending = pages.children('[inert]');
 			if (current.attr('data-pdf') === id) {
