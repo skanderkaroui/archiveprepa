@@ -80,17 +80,26 @@ try {
   const fit=document.querySelector('#fit'), zoom=document.querySelector('#zoom');
   const out=document.querySelector('#out'), plus=document.querySelector('#in');
   const update=()=>document.querySelector('#position').value=(latex.hidden?viewer.currentPageNumber:page)+' / '+doc.numPages;
+  const workspace=window.frameElement.closest('.reader-pages');
+  let fullWidth=false;
   function updateZoom() {
-    const pdf=latex.hidden, width=viewer.currentScaleValue==='page-fit';
+    const pdf=latex.hidden, compact=innerWidth<=900||workspace.classList.contains('split');
+    const width=pdf?viewer.currentScaleValue==='page-fit':!fullWidth;
+    latex.classList.toggle('column',!compact&&!fullWidth);
     zoom.value=Math.round(100*(pdf?viewer.currentScale:size/18))+'%';
     out.disabled=pdf?viewer.currentScale<=.1:size<=13;
     plus.disabled=pdf?viewer.currentScale>=5:size>=32;
-    fit.hidden=!pdf;
+    fit.hidden=!pdf&&compact;
     fit.classList.toggle('width',width);
-    fit.title=width?'Ajuster à la largeur':'Ajuster à la page';
+    fit.title=width?'Ajuster à la largeur':pdf?'Ajuster à la page':'Revenir à la largeur de lecture';
     fit.setAttribute('aria-label',fit.title);
   }
   fit.onclick=()=>{
+    if (!latex.hidden) {
+      fullWidth=!fullWidth;
+      updateZoom();
+      return;
+    }
     const current=viewer.currentPageNumber;
     const whole=viewer.currentScaleValue!=='page-fit';
     pages.classList.toggle('whole',whole);
@@ -172,6 +181,7 @@ try {
   window.onresize=()=>{
     const mode=viewer.currentScaleValue;
     if(mode==='page-fit'||mode==='page-width') viewer.currentScaleValue=mode;
+    updateZoom();
   };
 }catch(error){console.error(error);document.querySelector('#status').textContent='Impossible de charger le document.';notify('failed')}
 </script></html>
