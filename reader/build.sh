@@ -7,6 +7,7 @@ serif=$out/node_modules/@fontsource-variable/source-serif-4
 pdf=$out/node_modules/pdfjs-dist
 katex=$out/node_modules/katex
 dest=$out/public
+rm -rf "$dest"
 mkdir -p "$dest/pdfjs" "$dest/assets/topics" "$dest/latex/fonts"
 cp "$serif/files/source-serif-4-latin-wght-normal.woff2" "$dest/latex/fonts/"
 cp "$serif/LICENSE" "$dest/latex/fonts/source-serif-4-LICENSE.txt"
@@ -16,11 +17,10 @@ cp "$katex"/dist/katex.min.css "$katex/LICENSE" reader/latex.css reader/latex/in
 cp "$pdf"/build/*min.mjs "$pdf"/web/pdf_viewer.css "$pdf"/web/pdf_viewer.mjs "$pdf"/LICENSE "$dest/pdfjs/"
 cp -R "$pdf/web/images" "$dest/pdfjs/"
 cp -R assets/css assets/js assets/fonts "$dest/assets/"
-cp assets/topics/2mp.json "$dest/assets/topics/"
+cp assets/topics/*.json "$dest/assets/topics/"
 cp reader/_headers favicon.svg apple-touch-icon.png integration.html integration.tex "$dest/"
-rm -f "$dest/view.html"
 cp reader/worker.js "$out/"
-node --input-type=module > "$dest/2mp.html" <<'JS'
+node --input-type=module <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs';
 import { renderPage } from './reader/render.mjs';
 const books = {
@@ -42,9 +42,32 @@ for (const [id, [name, count]] of Object.entries(books)) {
   writeFileSync(`.amp/in/reader-test/public/latex/${id}.json`, JSON.stringify(pages));
 }
 const shell = JSON.stringify(readFileSync('reader/view.html', 'utf8')).replaceAll('<', '\\u003c');
-const config = `<script>if (!location.search.includes('drive')) {
-  window.readerFiles = ${JSON.stringify(Object.keys(books))};
-  window.readerShell = ${shell};
-}</script>`;
-process.stdout.write(readFileSync('2mp.html', 'utf8').replace('</body>', () => config + '</body>'));
+// Only opt into the larger allowlist after verifying the bucket inventory.
+const manifest = process.env.READER_MANIFEST ? JSON.parse(readFileSync(process.env.READER_MANIFEST)) : {
+  '1ocd52A9ivcBoufap-X_l_gvrn8VsnJhg': {size:2862087},
+  '1e70KjMzUnalDmMgyrKTRoUstNP29tecG': {size:151489},
+};
+const keys = {};
+for (const slug of ['1mp','1pc','2mp','2pc','bg']) {
+  const {folders, ...links} = JSON.parse(readFileSync(`assets/topics/${slug}.json`));
+  const files = new Set(), large = [];
+  for (const link of [...Object.keys(links), ...Object.keys(folders || {})]) {
+    const id = link.match(/[\w-]{20,}/)?.[0];
+    if (!Object.hasOwn(manifest,id) || files.has(id)) continue;
+    const {key=id+'.pdf',size} = manifest[id];
+    if (!/^[\w-]+\.pdf$/.test(key) || !Number.isSafeInteger(size) || size<1) throw new Error(`Invalid object for ${id}`);
+    files.add(id);
+    keys[id+'.pdf'] = {key,size};
+    if (size > 4*1024*1024) large.push(id);
+  }
+  const config = `<script>if (!location.search.includes('drive')) {
+    window.readerFiles = ${JSON.stringify([...files])};
+    window.largeFiles = ${JSON.stringify(large)};
+    window.transcripts = ${JSON.stringify(Object.keys(books))};
+    window.readerShell = ${shell};
+  }</script>`;
+  writeFileSync(`.amp/in/reader-test/public/${slug}.html`,readFileSync(`${slug}.html`, 'utf8').replace('</body>', () => config + '</body>'));
+}
+if (Object.keys(keys).length !== Object.keys(manifest).length) throw new Error('Unindexed PDF in reader manifest');
+writeFileSync('.amp/in/reader-test/files.json', JSON.stringify(keys));
 JS
