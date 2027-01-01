@@ -2,6 +2,7 @@
 """Verify the local PDF inventory and, only with --upload, copy it to R2.
 
 Without options: no network access, writes .amp/in/migration/manifest.json.
+With --pack: use PyMuPDF to stage range-friendly copies in .amp/in/migration/packed.
 With --upload --bucket NAME: needs the AWS CLI and R2_ENDPOINT, AWS_ACCESS_KEY_ID,
 AWS_SECRET_ACCESS_KEY in the environment. Existing objects are never overwritten.
 Rerun the same command to resume: the bucket listing says what is already there.
@@ -9,6 +10,7 @@ Rerun the same command to resume: the bucket listing says what is already there.
 import argparse, base64, collections, hashlib, json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 SITE = Path(__file__).resolve().parents[1]
 # Same batches as coverage.py in the source directory.
@@ -31,7 +33,70 @@ def verify(path):
     return size, sha.hexdigest(), md5.hexdigest()
 
 
-def inventory(source):
+def page_chunks(doc, size):
+    """Estimate 256 KiB ranges containing page dictionaries, header and trailer."""
+    import pymupdf
+    pdf = pymupdf.mupdf.pdf_document_from_fz_document(doc.this)
+    chunk = 262144  # reader/view.html
+    chunks = {0, (size - 1) // chunk}
+    for i in range(doc.page_count):
+        entry = pymupdf.mupdf.ll_pdf_get_xref_entry(pdf.m_internal, doc.page_xref(i))
+        if entry.type == 'o':  # offset is the containing object stream's reference
+            entry = pymupdf.mupdf.ll_pdf_get_xref_entry(pdf.m_internal, entry.ofs)
+        if entry.type != 'n' or not 0 <= entry.ofs < size:
+            raise ValueError('invalid page offset')
+        chunks.add(entry.ofs // chunk)
+    return len(chunks)
+
+
+def pack_pdf(path, size, directory):
+    import pymupdf
+    with pymupdf.open(path) as doc:
+        if (doc.needs_pass or doc.xref_get_key(-1, 'Encrypt')[0] != 'null'
+                or doc.is_repaired or doc.get_sigflags() > 0 or doc.is_fast_webaccess):
+            return None
+        before = page_chunks(doc, size)
+        if before <= 2 or doc.is_repaired:
+            return None
+        for ref in range(1, doc.xref_length()):
+            if (doc.xref_get_key(ref, 'Type')[1] in ('/Sig', '/DocTimeStamp')
+                    or doc.xref_get_key(ref, 'FT')[1] == '/Sig'
+                    or doc.xref_get_key(ref, 'ByteRange')[0] != 'null'):
+                return None
+        with NamedTemporaryFile(dir=directory, suffix='.pdf', delete=False) as tmp:
+            candidate = Path(tmp.name)
+        try:
+            doc.save(candidate, use_objstms=1, no_new_id=True, raise_on_repair=True)
+            candidate.chmod(0o600)  # MuPDF replaces the temporary file.
+            length = candidate.stat().st_size
+            if length > size:
+                return None
+            # Saving can mutate the writer's xref table. Compare to a fresh source.
+            with pymupdf.open(path) as src, pymupdf.open(candidate) as dst:
+                if dst.page_count != src.page_count:
+                    raise ValueError('page count changed')
+                if page_chunks(dst, length) >= before:
+                    return None
+                for i in range(src.page_count):
+                    a, b = src[i], dst[i]
+                    if (a.xref != b.xref or a.rect != b.rect or a.rotation != b.rotation
+                            or a.get_contents() != b.get_contents() or a.get_links() != b.get_links()):
+                        raise ValueError(f'page {i + 1} changed')
+                for ref in range(1, src.xref_length()):
+                    if src.xref_is_stream(ref) and (not dst.xref_is_stream(ref)
+                            or src.xref_stream_raw(ref) != dst.xref_stream_raw(ref)):
+                        raise ValueError(f'stream {ref} changed')
+                if src.is_repaired or dst.is_repaired or doc.is_repaired:
+                    raise ValueError('repair detected')
+            length, sha, md5 = verify(candidate)
+            target = directory / (sha + '.pdf')
+            candidate.replace(target)
+            return target, length, sha, md5
+        finally:
+            candidate.unlink(missing_ok=True)
+
+
+def inventory(source, pack=False):
     """Return ({id: {key, size, sha256}}, {key: (path, size, sha256, md5)})."""
     entries, errors = {}, []
     for batch in BATCHES:
@@ -69,11 +134,28 @@ def inventory(source):
     pilot_keys = {found[id][1]: id + '.pdf' for id in PILOTS}
     if len(pilot_keys) != len(PILOTS):
         sys.exit('The pilot PDFs have identical bytes; choose one key')
-    manifest, objects = {}, {}
+    manifest, objects, packed = {}, {}, {}
+    if pack:
+        directory = SITE / '.amp/in/migration/packed'
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     for id, (size, sha, md5) in sorted(found.items()):
+        path = entries[id][0]
+        if pack and size > 4 * 1024 * 1024 and sha not in pilot_keys:
+            if sha not in packed:
+                try:
+                    packed[sha] = pack_pdf(path, size, directory)
+                except (ImportError, AttributeError) as e:
+                    sys.exit(f'--pack requires compatible PyMuPDF: {e}')
+                except Exception as e:
+                    print(f'{id}: keeping original: {e}', file=sys.stderr)
+                    packed[sha] = None
+            if packed[sha]:
+                path, size, sha, md5 = packed[sha]
         key = pilot_keys.get(sha, sha + '.pdf')
         manifest[id] = {'key': key, 'size': size, 'sha256': sha}
-        objects.setdefault(key, (entries[id][0], size, sha, md5))
+        objects.setdefault(key, (path, size, sha, md5))
+    if pack:
+        print(f'Packed {sum(bool(v) for v in packed.values())} of {len(packed)} large non-pilot objects')
     return manifest, objects
 
 
@@ -151,13 +233,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--source', type=Path, default=SITE.parent / 'archiveprepa/.amp/in')
     parser.add_argument('--out', type=Path, default=SITE / '.amp/in/migration/manifest.json')
+    parser.add_argument('--pack', action='store_true', help='pack large PDFs when fewer page ranges are needed')
     parser.add_argument('--upload', action='store_true', help='write missing objects to R2')
     parser.add_argument('--bucket', help='required with --upload')
     parser.add_argument('--jobs', type=int, default=4, help='parallel uploads')
     args = parser.parse_args()
     if args.upload != bool(args.bucket):
         parser.error('--upload and --bucket go together')
-    manifest, objects = inventory(args.source)
+    manifest, objects = inventory(args.source, args.pack)
     save(args.out, manifest)
     shared = sum(n - 1 for n in collections.Counter(m['key'] for m in manifest.values()).values())
     print(f'{len(manifest)} ids, {sum(m["size"] for m in manifest.values())} bytes verified')
