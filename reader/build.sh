@@ -65,7 +65,7 @@ import { existsSync, copyFileSync } from 'node:fs';
 const keys = {};
 for (const slug of ['1mp','1pc','2mp','2pc','bg']) {
   const {folders, ...links} = JSON.parse(readFileSync(`assets/topics/${slug}.json`));
-  const files = {}, large = [], previews = {};
+  const files = {}, large = {}, previews = {};
   for (const link of [...Object.keys(links), ...Object.keys(folders || {})]) {
     const id = link.match(/[\w-]{20,}/)?.[0];
     if (!Object.hasOwn(manifest,id) || Object.hasOwn(files,id)) continue;
@@ -80,7 +80,7 @@ for (const slug of ['1mp','1pc','2mp','2pc','bg']) {
       previews[id] = `/previews/${version}.webp`;
       copyFileSync(preview, `.amp/in/reader-test/public${previews[id]}`);
     }
-    if (size > 4*1024*1024) large.push(id);
+    if (size > 4*1024*1024) large[id] = size;
   }
   const config = `<script>if (!location.search.includes('drive')) {
     window.readerFiles = ${JSON.stringify(files)};

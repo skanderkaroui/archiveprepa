@@ -15,17 +15,43 @@ if (parent.readerPreviews[id] && !(Number(window.frameElement.dataset.topicPage)
   cover.onload=()=>cover.hidden=Number(window.frameElement?.dataset.topicPage)>1;
   cover.src=parent.readerPreviews[id];
 }
-// Start small downloads immediately. Let PDF.js request large files in ranges.
-const bytes=parent.largeFiles.includes(id) ? null : fetch(url).then(response=>{
-  if(!response.ok) throw new Error('HTTP '+response.status);
-  return response.arrayBuffer();
-});
+const lengthBytes=parent.largeFiles[id], chunkSize=262144;
+const controller=new AbortController();
+async function readBytes(begin,end) {
+  const options={signal:controller.signal};
+  // A complete 200 per aligned block survives browser cache eviction of partial 206s.
+  const part=lengthBytes && begin%chunkSize===0 && end===Math.min(begin+chunkSize,lengthBytes);
+  if (lengthBytes && !part) options.headers={Range:`bytes=${begin}-${end-1}`};
+  const response=await fetch(part?url+'&part='+begin:url,options);
+  if(response.status!==(options.headers?206:200)) throw new Error('HTTP '+response.status);
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(lengthBytes && bytes.length!==end-begin) throw new Error('Incomplete PDF range');
+  return bytes;
+}
+const bytes=readBytes(0,chunkSize);
 const port=new Worker(new URL('/pdfjs/pdf.worker.min.mjs',document.baseURI),{type:'module'});
 const library=import('/pdfjs/pdf.min.mjs');
 const startup=Promise.all([bytes,library]).then(async ([data,pdf])=>{
   const worker=new pdf.PDFWorker({port});
-  const source=data ? {data} : {url:new URL(url,document.baseURI).href,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true};
-  return Promise.all([pdf.getDocument({...source,worker}).promise,import('/pdfjs/pdf_viewer.mjs')]);
+  let source={data};
+  if (lengthBytes) {
+    const range=new pdf.PDFDataRangeTransport(lengthBytes,data,true);
+    range.abort=()=>controller.abort();
+    range.requestDataRange=async(begin,end)=>{
+      try { range.onDataRange(begin,await readBytes(begin,end)); }
+      catch(error) {
+        if (controller.signal.aborted) return;
+        await task.destroy();
+        const status=document.querySelector('#status');
+        status.hidden=false;
+        status.textContent='Impossible de charger le document.';
+        window.frameElement?.dispatchEvent(new Event('failed'));
+      }
+    };
+    source={range,length:lengthBytes,rangeChunkSize:chunkSize,disableStream:true,disableAutoFetch:true};
+  }
+  const task=pdf.getDocument({...source,worker});
+  return Promise.all([task.promise,import('/pdfjs/pdf_viewer.mjs')]);
 });
 const failure=new Promise((_,reject)=>port.onerror=()=>reject(new Error('PDF worker unavailable')));
 const result=Promise.race([startup,failure]).catch(error=>({error}));

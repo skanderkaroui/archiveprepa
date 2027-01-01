@@ -12,8 +12,16 @@ export default {
     const policy = version && url.searchParams.get('v')===version
       ? 'public, max-age=31536000, immutable' : 'public, max-age=3600';
     const range = request.method==='GET' && request.headers.get('Range');
+    const part = url.searchParams.get('part');
     let start, end;
-    if (range) {
+    if (part!==null) {
+      start = Number(part);
+      if (request.method!=='GET' || range || size<=4*1024*1024 || url.searchParams.get('v')!==version ||
+          String(start)!==part || !Number.isSafeInteger(start) || start<0 || start>=size || start%chunkSize) {
+        return new Response(null,{status:400});
+      }
+      end = Math.min(size,start+chunkSize)-1;
+    } else if (range) {
       const match = /^bytes=(\d*)-(\d*)$/i.exec(range);
       if (!match || (!match[1] && !Number(match[2])) || Number(match[1])>=size ||
           (match[2] && Number(match[1])>Number(match[2]))) {
@@ -29,7 +37,7 @@ export default {
     let cacheKey, chunk;
     if (request.method==='GET' && size<=4*1024*1024) {
       cacheKey = new Request(cacheUrl,range ? {headers:{Range:range}} : {});
-    } else if (range && Math.floor(start/chunkSize)===Math.floor(end/chunkSize)) {
+    } else if (part!==null || (range && Math.floor(start/chunkSize)===Math.floor(end/chunkSize))) {
       const offset = start-start%chunkSize;
       chunk = {offset,length:Math.min(chunkSize,size-offset)};
       cacheUrl.searchParams.set('offset',offset);
@@ -57,6 +65,12 @@ export default {
       if (cacheKey) ctx.waitUntil(caches.default.put(cacheKey,response.clone()).catch(()=>{}));
     }
     response.headers.set('Cache-Control',policy);
+    if (part!==null) {
+      response.headers.set('Content-Type','application/octet-stream');
+      response.headers.delete('Accept-Ranges');
+      response.headers.delete('ETag');
+      return response;
+    }
     if (chunk) {
       const headers = response.headers;
       headers.set('Content-Range',`bytes ${start}-${end}/${size}`);

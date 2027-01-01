@@ -68,6 +68,19 @@ test('aligned chunks serve overlapping alias ranges without sharing browser poli
   }
 });
 
+test('versioned parts are complete browser-cacheable responses sharing the range cache',async()=>{
+  const {fetch,reads} = setup();
+  for (const query of ['v=2&part=1','v=1&part=0','v=2&part=-262144',`v=2&part=${17*block}`]) {
+    assert.equal((await fetch('book.pdf?'+query)).status,400);
+  }
+  const last = await fetch(`book.pdf?v=2&part=${size-37}`);
+  assert.equal(last.status,200);
+  assert.match(last.headers.get('Cache-Control'),/immutable/);
+  assert.deepEqual(new Uint8Array(await last.arrayBuffer()),bytes.slice(-37));
+  await partial(await fetch('book.pdf','-8'),size-8,size-1,'edge');
+  assert.equal(reads.length,1);
+});
+
 test('suffix, open-ended and clipped ranges reuse only the final short chunk',async()=>{
   const {fetch,reads} = setup();
   await partial(await fetch('book.pdf','-8'),size-8,size-1,'r2');
