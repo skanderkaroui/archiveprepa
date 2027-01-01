@@ -161,7 +161,21 @@ try {
   };
   eventBus.on('pagechanging',update);
   eventBus.on('scalechanging',updateZoom);
-  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-fit';update();updateZoom();fit.disabled=false;format.disabled=!available});
+  function openTopic() {
+    const target=Number(window.frameElement.dataset.topicPage);
+    if (!Number.isInteger(target) || target<1 || target>doc.numPages) return;
+    if (latex.hidden) viewer.currentPageNumber=target;
+    else latex.scrollTop=latex.children[target-1].offsetTop;
+  }
+  eventBus.on('pagesinit',()=>{
+    viewer.currentScaleValue='page-fit';
+    window.frameElement.addEventListener('opentopic',openTopic);
+    openTopic();
+    update();
+    updateZoom();
+    fit.disabled=false;
+    format.disabled=!available;
+  });
   eventBus.on('pagerendered',()=>{document.querySelector('#status').hidden=true;notify('painted')},{once:true});
   viewer.setDocument(doc);
   format.onclick=async()=>{

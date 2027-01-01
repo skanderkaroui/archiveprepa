@@ -1443,6 +1443,16 @@
 					closeModal();
 					if (item.element) item.element.click();
 					else readFile(item.driveId, item.text);
+					if (!item.topicPage || !workspace) return;
+					var id = item.driveId || (item.href.match(filePattern) || [])[1];
+					var frame = workspace.find('.reader-pane.selected iframe[srcdoc]').filter(function() {
+						return this.dataset.pdf === id;
+					})[0];
+					if (frame) {
+						// A new viewer reads this at startup; a cached one is already listening.
+						frame.dataset.topicPage = item.topicPage;
+						frame.dispatchEvent(new Event('opentopic'));
+					}
 				}
 
 				function clearResults(message) {
@@ -1571,8 +1581,8 @@
 						var matchItem = items[matchIndex];
 						var label = matchItem.text;
 						var hit = matches[n].topic;
-						if (hit && hit.page > 1 && !matchItem.normalized.includes(normalizeTerm(query)))
-							label += ' · p. ' + hit.page;
+						matchItem.topicPage = hit && !matchItem.normalized.includes(normalizeTerm(query)) ? hit.page : null;
+						if (matchItem.topicPage > 1) label += ' · p. ' + matchItem.topicPage;
 
 						frag += '<li id="' + resultsId + '-' + n + '" class="page-search__result" role="option" aria-selected="false" data-result-pos="' + n + '">' +
 							'<span class="page-search__result-btn">' +
@@ -1659,7 +1669,11 @@
 							});
 							items.forEach(function(item) {
 								var entries = item.driveId ? index.folders[item.driveId][1] : index[item.href];
-								item.topics = (entries || []).map(function(entry) {
+								var seen = new Set();
+								item.topics = (entries || []).filter(function(entry) {
+									// A repeated label can only ever match at its first page.
+									return !seen.has(entry[1]) && seen.add(entry[1]);
+								}).map(function(entry) {
 									return { page: Number(entry[0]), label: entry[1], normalized: normalizeTerm(entry[1]) };
 								});
 							});
