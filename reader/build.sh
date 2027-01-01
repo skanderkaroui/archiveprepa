@@ -2,11 +2,14 @@
 set -eu
 cd "$(dirname "$0")/.."
 out=.amp/in/reader-test
-npm install --prefix "$out" --ignore-scripts --no-audit --no-fund --save-exact pdfjs-dist@6.5.438 katex@0.19.6
+npm install --prefix "$out" --ignore-scripts --no-audit --no-fund --save-exact pdfjs-dist@6.5.438 katex@0.19.6 @fontsource-variable/source-serif-4@6.0.3
+serif=$out/node_modules/@fontsource-variable/source-serif-4
 pdf=$out/node_modules/pdfjs-dist
 katex=$out/node_modules/katex
 dest=$out/public
 mkdir -p "$dest/pdfjs" "$dest/assets/topics" "$dest/latex/fonts"
+cp "$serif/files/source-serif-4-latin-wght-normal.woff2" "$dest/latex/fonts/"
+cp "$serif/LICENSE" "$dest/latex/fonts/source-serif-4-LICENSE.txt"
 cp "$katex"/dist/fonts/*.woff2 "$dest/latex/fonts/"
 cp "$katex"/dist/katex.min.css "$katex/LICENSE" reader/latex.css reader/latex/integrales/gamma.png "$dest/latex/"
 cp "$pdf"/build/*min.mjs "$pdf"/web/pdf_viewer.css "$pdf"/web/pdf_viewer.mjs "$pdf"/LICENSE "$dest/pdfjs/"
