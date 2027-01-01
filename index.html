@@ -5,7 +5,7 @@
 <html lang="fr">
 
 <head>
-	<title>Document prépa</title>
+	<title>Documents de prépa · ArchivePrépa</title>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -25,7 +25,7 @@
 			<a href="#" class="icon solid fa-home" title="Menu" aria-label="Menu"><span>Menu</span></a>
 			<a href="#work" class="icon solid fa-folder" title="Documents" aria-label="Documents"><span>Documents</span></a>
 			<a href="#contact" class="icon solid fa-envelope" title="Contact" aria-label="Contact"><span>Contact</span></a>
-			<a href="#other" class="icon solid fa-info" title="Autres" aria-label="Autres"><span>Autres</span></a>
+			<a href="#other" class="icon solid fa-info" title="À propos" aria-label="À propos"><span>À propos</span></a>
 		</nav>
 
 		<!-- Main -->
@@ -34,9 +34,8 @@
 			<!-- Menu -->
 			<article id="home" class="panel intro">
 				<header>
-					<h1>Document prépa</h1>
-					<p>Proposé pour les élèves de 1ère et de 2ème année en cycle préparatoire des écoles d'ingénieur
-					</p>
+					<h1>Documents de prépa</h1>
+					<p>Pour les élèves de première et de deuxième année des classes préparatoires aux écoles d’ingénieurs.</p>
 				</header>
 				<a>
 
@@ -48,46 +47,26 @@
 				<header>
 					<h2>Documents</h2>
 				</header>
-				<p>
-				</p>
-					<div class="row">
-						<div class="col-4 col-6-medium col-12-small">
-							<label for="touch1" class="icon solid  fa-regular fa-folder">
-								<i class="menuh4">Math-Physique</i>
-							</label>
-							<input type="checkbox" id="touch1">
-							<ul class="slide">
-								<li><a href="1mp.html">1ère MP</a></li>
-								<li><a href="2mp.html">2ème MP</a></li>
-								<!--
-								<li><a href="#">BG</a></li> 
-								<li><a href="#">PT</a></li> 
-								-->
-							</ul>
-							<label for="touch2" class="icon solid  fa-regular fa-folder">
-								<i class="menuh4">Physique-Chimie </i>
-							</label>
-							<input type="checkbox" id="touch2">
-							<ul class="slide">
-								<li><a href="1pc.html">1ère PC</a></li>
-								<li><a href="2pc.html">2ème PC</a></li>
-								<!--
-								<li><a href="#">BG</a></li> 
-								<li><a href="#">PT</a></li> 
-								-->
-							</ul>
-							
-							<label for="touch3" class="icon solid  fa-regular fa-folder">
-								<i class="menuh4">Biologie-Géologie </i>
-							</label>
-							<input type="checkbox" id="touch3">
-							<ul class="slide">
-								<li><a href="bg.html">1ère et 2ème BG</a></li>
-							</ul>
-							
-							
-						</div>
-					</div>
+				<details>
+					<summary class="fa-folder">Mathématiques et physique</summary>
+					<ul class="resource-list">
+						<li><a href="1mp.html">1ère MP</a></li>
+						<li><a href="2mp.html">2ème MP</a></li>
+					</ul>
+				</details>
+				<details>
+					<summary class="fa-folder">Physique et chimie</summary>
+					<ul class="resource-list">
+						<li><a href="1pc.html">1ère PC</a></li>
+						<li><a href="2pc.html">2ème PC</a></li>
+					</ul>
+				</details>
+				<details>
+					<summary class="fa-folder">Biologie et géologie</summary>
+					<ul class="resource-list">
+						<li><a href="bg.html">1ère et 2ème BG</a></li>
+					</ul>
+				</details>
 			</article>
 			<!--1ere-->
 
@@ -95,7 +74,7 @@
 			<!-- Contact -->
 			<article id="contact" class="panel">
 				<header>
-					<h2>Envoyer votre Feedback ici!</h2>
+					<h2>Donnez votre avis</h2>
 				</header>
 				<form action="https://formspree.io/f/xjvzgkwo" method="POST">
 					<div>
@@ -104,7 +83,7 @@
 								<input type="text" name="name" placeholder="Nom" />
 							</div>
 							<div class="col-6 col-12-medium">
-								<input type="email" name="email" placeholder="Email" />
+								<input type="email" name="email" placeholder="Adresse e-mail" />
 							</div>
 							<div class="col-12">
 								<input type="text" name="subject" placeholder="Sujet" />
@@ -113,7 +92,7 @@
 								<textarea name="message" placeholder="Message" rows="6"></textarea>
 							</div>
 							<div class="col-12">
-								<input type="submit" value="Envoyer message" />
+								<input type="submit" value="Envoyer le message" />
 							</div>
 						</div>
 					</div>
@@ -147,7 +126,7 @@
 		<!-- Footer -->
 		<div id="footer">
 			<ul class="copyright">
-				<li> archiveprepa &copy;  2022 </li>
+				<li>ArchivePrépa &copy; 2022</li>
 			</ul>
 		</div>
 

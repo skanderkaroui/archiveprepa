@@ -19,6 +19,47 @@
 		});
 
 	// Nav.
+		var search = $nav.find('.search-trigger')[0];
+		if (search) {
+			var mobile = window.matchMedia('(max-width: 980px)');
+			var narrow = window.matchMedia('(max-width: 359px)');
+			var rail = $nav[0];
+			$nav.wrap('<div class="subject-nav"></div>');
+			var previous = $('<button type="button" aria-label="Matières précédentes">‹</button>').insertBefore($nav);
+			var next = $('<button type="button" aria-label="Matières suivantes">›</button>').insertAfter($nav);
+			function updateArrows() {
+				previous.prop('disabled', rail.scrollLeft <= 1);
+				next.prop('disabled', rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1);
+			}
+			previous.add(next).on('click', function() {
+				rail.scrollLeft += this === next[0] ? rail.clientWidth : -rail.clientWidth;
+			});
+			$nav.on('scroll', updateArrows);
+			new ResizeObserver(updateArrows).observe(rail);
+			function positionSearch() {
+				rail.insertBefore(search, mobile.matches || $body.hasClass('reading') ? $nav_links[narrow.matches ? 1 : 2] : null);
+				activateLink($nav_links.filter('.active'));
+			}
+			positionSearch();
+			mobile.addEventListener('change', positionSearch);
+			narrow.addEventListener('change', positionSearch);
+		}
+
+		function activateLink($link) {
+			var oldLink = $nav.find('.active')[0];
+			var offset = oldLink && $link.length ? oldLink.offsetLeft - $link[0].offsetLeft : 0;
+			$nav_links.removeClass('active').removeAttr('aria-current');
+			$link.addClass('active').attr('aria-current', 'page');
+			if (offset && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				$link[0].animate([{ transform: 'translateX(' + offset + 'px)' }, { transform: 'translateX(0)' }],
+					{ pseudoElement: '::after', duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+			}
+			if (!$link.length || $nav[0].scrollWidth <= $nav[0].clientWidth) return;
+			var link = $link[0].getBoundingClientRect();
+			var nav = $nav[0].getBoundingClientRect();
+			$nav[0].scrollLeft += Math.min(0, link.left - nav.left) + Math.max(0, link.right - nav.right);
+		}
+
 		$nav_links
 			.on('click', function(event) {
 
@@ -74,8 +115,7 @@
 						.hide();
 
 				// Activate link.
-					$link
-						.addClass('active');
+					activateLink($link);
 
 				// Reset scroll.
 					$window.scrollTop(0);
@@ -110,14 +150,12 @@
 				// Deactivate all panels.
 					$panels.addClass('inactive');
 
-				// Deactivate all links.
-					$nav_links.removeClass('active');
-
 				// Activate target link.
-					$link.addClass('active');
+					activateLink($link);
 
 					$panels.hide();
 					$panel.removeClass('inactive').show();
+					$main.scrollTop(0);
 					$window.scrollTop(0);
 					$window.triggerHandler('--refresh');
 			});
@@ -164,6 +202,42 @@
 
 		}
 
+
+	// Keep the link lists usable even before JavaScript runs.
+		$panels.find('label.fa-folder + .resource-list').each(function() {
+			var label = this.previousElementSibling;
+			var folder = document.createElement('details');
+			folder.className = 'course-folder';
+			folder.open = true;
+			var summary = document.createElement('summary');
+			summary.className = 'fa-folder';
+			summary.textContent = label.textContent.trim();
+			label.replaceWith(folder);
+			folder.append(summary, this);
+		});
+
+		$panels.find('details > .resource-list').each(function() {
+			var folder = this.parentElement;
+			var summary = folder.querySelector('summary');
+			var section = $(folder).parent().prevAll('h3').first().text().trim();
+			if (section) folder.dataset.section = section;
+			var key = 'archiveprepa.cours.' + location.pathname + '#' + this.closest('.panel').id + ':' + summary.textContent.trim() + (section ? ' · ' + section : '');
+			var defaultOpen = folder.open;
+			try {
+				var saved = localStorage.getItem(key);
+				if (saved !== null) folder.open = saved === 'open';
+			} catch (err) { /* Storage can be disabled. */ }
+
+			this.addEventListener('click', function(event) {
+				if (event.target === this) summary.click();
+			});
+			folder.addEventListener('toggle', function() {
+				try {
+					if (folder.open === defaultOpen) localStorage.removeItem(key);
+					else localStorage.setItem(key, folder.open ? 'open' : 'closed');
+				} catch (err) { /* Native disclosure still works without storage. */ }
+			});
+		});
 
 	// Page search modal.
 		(function() {
@@ -789,7 +863,7 @@
 
 				var text = persisted ? persisted.label : ($ && $.trim ? $.trim($link.text()) : ($link.text() || ''));
 				var contextInfo = persisted ? null : buildContextInfo($link);
-				var context = persisted ? (persisted.context || '') : (contextInfo.displayContext || contextInfo.panelDisplay || contextInfo.panelTitle || contextInfo.groupTitle || '');
+				var context = persisted ? (persisted.context || '') : contextInfo.displayContext;
 				var target = persisted ? (persisted.target || '') : ($link.attr('target') || '');
 				var rel = persisted ? (persisted.rel || '') : ($link.attr('rel') || '');
 				var panelId = persisted ? (persisted.panelId || null) : (contextInfo.panelId || null);
@@ -823,112 +897,6 @@
 			};
 		})();
 
-		function clampColorValue(value, min, max) {
-			if (isNaN(value))
-				return min;
-
-			return Math.min(max, Math.max(min, value));
-		}
-
-		function parseRgbColor(str) {
-			if (!str)
-				return null;
-
-			var match = str.match(/rgba?\(([^)]+)\)/i);
-
-			if (!match)
-				return null;
-
-			var parts = match[1].split(',');
-
-			if (parts.length < 3)
-				return null;
-
-			var r = clampColorValue(parseFloat(parts[0]), 0, 255);
-			var g = clampColorValue(parseFloat(parts[1]), 0, 255);
-			var b = clampColorValue(parseFloat(parts[2]), 0, 255);
-			var a = parts.length > 3 ? clampColorValue(parseFloat(parts[3]), 0, 1) : 1;
-
-			return {
-				r: Math.round(r),
-				g: Math.round(g),
-				b: Math.round(b),
-				a: a
-			};
-		}
-
-		function lightenColor(color, weight) {
-			if (!color)
-				return null;
-
-			return {
-				r: clampColorValue(Math.round(color.r + (255 - color.r) * weight), 0, 255),
-				g: clampColorValue(Math.round(color.g + (255 - color.g) * weight), 0, 255),
-				b: clampColorValue(Math.round(color.b + (255 - color.b) * weight), 0, 255),
-				a: clampColorValue(color.a + (1 - color.a) * weight, 0, 1)
-			};
-		}
-
-		function darkenColor(color, weight) {
-			if (!color)
-				return null;
-
-			return {
-				r: clampColorValue(Math.round(color.r * (1 - weight)), 0, 255),
-				g: clampColorValue(Math.round(color.g * (1 - weight)), 0, 255),
-				b: clampColorValue(Math.round(color.b * (1 - weight)), 0, 255),
-				a: color.a
-			};
-		}
-
-		function rgbaString(color, alphaOverride) {
-			if (!color)
-				return '';
-
-			var alpha = typeof alphaOverride === 'number' ? alphaOverride : color.a;
-			alpha = clampColorValue(alpha, 0, 1);
-
-			return 'rgba(' + color.r + ', ' + color.g + ', ' + color.b + ', ' + Math.round(alpha * 1000) / 1000 + ')';
-		}
-
-		function computeHighlightPalette() {
-			var fallbackBg = 'rgba(244, 244, 244, 0.85)';
-			var fallbackOutline = 'rgba(31, 41, 55, 0.18)';
-			var palette = {
-				background: fallbackBg,
-				outline: fallbackOutline
-			};
-
-			try {
-				var baseElement = $main.length ? $main.get(0) : null;
-				var sourceColor = null;
-
-				if (baseElement)
-					sourceColor = window.getComputedStyle(baseElement).backgroundColor;
-
-				if ((!sourceColor || sourceColor === 'rgba(0, 0, 0, 0)' || sourceColor === 'transparent') && $body.length)
-					sourceColor = window.getComputedStyle($body.get(0)).backgroundColor;
-
-				var parsed = parseRgbColor(sourceColor);
-
-				if (parsed) {
-					var bgColor = lightenColor(parsed, 0.42);
-					var outlineColor = darkenColor(parsed, 0.55);
-
-					if (bgColor)
-						palette.background = rgbaString(bgColor, 0.94);
-
-					if (outlineColor)
-						palette.outline = rgbaString(outlineColor, 0.28);
-				}
-			}
-			catch (err) {
-				// Ignore failures and retain fallback colors.
-			}
-
-			return palette;
-		}
-
 		if (recentHistory && recentHistory.render)
 			recentHistory.render();
 
@@ -946,22 +914,134 @@
 		if ($searchContainers.length === 0)
 			return;
 
-		function highlightWordwise(text, normalizedTokens) {
-			if (!normalizedTokens.length)
-				return escapeHtml(text);
-
-			return text.split(/(\s+)/).map(function(chunk) {
-				if (!chunk.trim())
-					return escapeHtml(chunk);
-
-				var normalizedChunk = normalizeTerm(chunk);
-				var matched = normalizedTokens.some(function(token) {
-					return token && normalizedChunk.indexOf(token) !== -1;
-				});
-
-				return matched ? '<mark>' + escapeHtml(chunk) + '</mark>' : escapeHtml(chunk);
-			}).join('');
+		// Reuse the subject list so disclosure state and search survive reader switches.
+		var reader, handle, pin, pages, closeReader, origin, hoverTimer;
+		var filePattern = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/;
+		function expandShelf(open, pinned) {
+			clearTimeout(hoverTimer);
+			if (open) $body.addClass('shelf-used');
+			$body.toggleClass('shelf-open', open).toggleClass('shelf-pinned', !!pinned);
+			var label = mobile.matches ? 'Matières et documents' : pinned ? 'Masquer la barre latérale' : 'Épingler la barre latérale';
+			pin.attr({ title: label, 'aria-label': label, 'aria-expanded': String(open), 'aria-pressed': String(mobile.matches ? open : !!pinned) });
+			handle.attr('aria-expanded', String(open));
+			$wrapper.prop('inert', !open);
+			if (open) activateLink($nav_links.filter('.active'));
+			else (mobile.matches ? pin : handle).trigger('focus');
 		}
+
+		function makeReader() {
+			$searchContainers.appendTo($body);
+			reader = $('<section class="reader" aria-label="Lecture"><header><button type="button" aria-label="Quitter la lecture">‹</button><strong></strong></header><div class="reader-pages"></div></section>').appendTo($body);
+			pages = reader.find('.reader-pages');
+			closeReader = reader.find('button').addClass('reader-back');
+			pin = $('<button class="reader-pin" type="button" aria-controls="wrapper"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16"/></svg></button>').insertBefore($wrapper);
+			pin.on('click', function(e) {
+				var open = !$body.hasClass(mobile.matches ? 'shelf-open' : 'shelf-pinned');
+				expandShelf(open, open && !mobile.matches);
+				if (open && !e.detail) $nav.find('.active').trigger('focus');
+			});
+			function placePin() {
+				if (mobile.matches) pin.insertAfter(closeReader);
+				else pin.insertBefore(previous);
+			}
+			placePin();
+			mobile.addEventListener('change', function() {
+				placePin();
+				if ($body.hasClass('reading')) expandShelf(false);
+			});
+			handle = $('<button class="reader-handle" type="button" aria-label="Matières et documents" aria-controls="wrapper"><i aria-hidden="true"></i></button>').insertBefore($wrapper);
+			handle.on('pointerenter', function(e) {
+				clearTimeout(hoverTimer);
+				if (!mobile.matches && e.originalEvent.pointerType === 'mouse' && !$body.hasClass('shelf-open')) {
+					hoverTimer = setTimeout(function() { expandShelf(true); }, 180);
+				}
+			}).on('click', function(e) {
+				var open = !$body.hasClass('shelf-open');
+				expandShelf(open);
+				if (open && !e.detail) $nav.find('.active').trigger('focus');
+			});
+			$wrapper.on('pointerenter', function() {
+				clearTimeout(hoverTimer);
+			});
+			$wrapper.add(handle).on('pointerleave', function(e) {
+				clearTimeout(hoverTimer);
+				if (!mobile.matches && e.originalEvent.pointerType === 'mouse' && $body.is('.shelf-open:not(.shelf-pinned)')) {
+					hoverTimer = setTimeout(function() {
+						if (!$body.hasClass('is-search-open') && !$wrapper.find(':focus-visible').length) expandShelf(false);
+					}, 250);
+				}
+			});
+			$('<button type="button" class="reader-dismiss" aria-label="Masquer les matières"></button>').insertBefore($wrapper).on('click', function() {
+				expandShelf(false);
+			});
+			closeReader.on('click', function() {
+				clearTimeout(hoverTimer);
+				$body.removeClass('reading shelf-open shelf-pinned shelf-used');
+				$wrapper.prop('inert', false);
+				pages.empty().removeAttr('aria-busy');
+				$main.find('.reading-current').removeClass('reading-current').removeAttr('aria-current');
+				positionSearch();
+				if (origin && origin.getClientRects().length) {
+					origin.focus({preventScroll:true});
+					origin.scrollIntoView({block:'nearest'});
+				} else $nav.find('.active').trigger('focus');
+			});
+			$window.on('hashchange', function() {
+				if (!$body.hasClass('reading')) return;
+				if (!location.hash) closeReader.trigger('click');
+				else handle.find('i').attr('class', $nav.find('.active').attr('class'));
+			});
+			$(document).on('keydown', function(e) {
+				if (e.key !== 'Escape' || !$body.hasClass('reading') || $body.hasClass('is-search-open')) return;
+				if ($body.hasClass('shelf-open')) expandShelf(false);
+				else closeReader.trigger('click');
+			});
+		}
+
+		function readFile(id, title, link, pointerType) {
+			if (!reader) makeReader();
+			var first = !$body.hasClass('reading');
+			origin = link;
+			var url = 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview';
+			var current = pages.children(':not([inert])');
+			if (pages.children().last().attr('src') !== url) {
+				pages.children('[inert]').remove();
+				pages.removeAttr('aria-busy');
+				if (current.attr('src') !== url) {
+					var next = $('<iframe allowfullscreen>').attr({ title: title, src: url });
+					if (current.length) {
+						pages.attr('aria-busy', 'true');
+						next.attr('inert', '').one('load', function() {
+							pages.removeAttr('aria-busy');
+							current.attr('inert', '');
+							next.removeAttr('inert');
+							if (pointerType && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+								next[0].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-in-out' }).onfinish = function() { current.remove(); };
+							} else current.remove();
+						});
+					}
+					pages.append(next);
+				}
+			}
+			reader.find('strong').text(title);
+			$main.find('.reading-current').removeClass('reading-current').removeAttr('aria-current');
+			if (link) $(link).addClass('reading-current').attr('aria-current', 'true');
+			if (link && link.closest('.panel.inactive')) location.hash = link.closest('.panel').id;
+			$body.addClass('reading');
+			if (first) positionSearch();
+			handle.find('i').attr('class', $nav.find('.active').attr('class'));
+			if (first && link && link.offsetHeight) $main.scrollTop(Math.max(0, link.getBoundingClientRect().top - $main[0].getBoundingClientRect().top - 180));
+			if (!$body.hasClass('shelf-pinned') && (first || mobile.matches || pointerType !== 'mouse')) {
+				expandShelf(false);
+			}
+		}
+
+		$main.on('click', 'a[href]', function(e) {
+			var match = this.href.match(filePattern);
+			if (!match || e.isDefaultPrevented() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button > 0) return;
+			e.preventDefault();
+			readFile(match[1], this.textContent.trim(), this, e.originalEvent && e.originalEvent.pointerType);
+		});
 
 		function levenshteinDistance(a, b) {
 			if (a === b)
@@ -1009,22 +1089,10 @@
 
 
 		function buildContextInfo($link) {
-			function formatLabel(str) {
-				if (!str)
-					return '';
-
-					var lower = str.toLowerCase();
-
-					return lower.replace(/\b\w/g, function(ch) {
-						return ch.toUpperCase();
-					});
-				}
-
 			var info = {
 				panelId: null,
 				panelTitle: '',
 				groupTitle: '',
-				panelDisplay: '',
 				listTitles: [],
 				displayContext: '',
 				combined: ''
@@ -1046,23 +1114,12 @@
 							panelTitle = $.trim($panelHeader.text());
 					}
 
-					if (panelTitle) {
-						info.panelTitle = panelTitle;
-						info.panelDisplay = formatLabel(panelTitle);
-					}
+					info.panelTitle = panelTitle;
 				}
 
-				var $groupLabel = $link.closest('ul').prevAll('.menuh4').first();
-
-				if (!$groupLabel.length)
-					$groupLabel = $link.closest('div').prevAll('.menuh4').first();
-
-				if ($groupLabel.length) {
-					var groupText = $.trim($groupLabel.text());
-
-					if (groupText)
-						info.groupTitle = groupText;
-				}
+				var $folder = $link.closest('details');
+				info.panelTitle = $folder.attr('data-section') || info.panelTitle;
+				info.groupTitle = $folder.children('summary').text().trim();
 
 			var listTitles = [];
 
@@ -1090,27 +1147,7 @@
 				Array.prototype.push.apply(parts, listTitles.slice().reverse());
 
 			info.combined = parts.join(' ');
-
-			var displayParts = [];
-
-			if (info.panelDisplay)
-				displayParts.push(info.panelDisplay);
-			else if (info.panelTitle)
-				displayParts.push(formatLabel(info.panelTitle));
-
-			if (info.groupTitle)
-				displayParts.push(formatLabel(info.groupTitle));
-
-			if (listTitles.length) {
-				listTitles.slice().reverse().forEach(function(title) {
-					displayParts.push(formatLabel(title));
-				});
-			}
-
-			if (displayParts.length)
-				info.displayContext = displayParts.join(' • ');
-			else
-				info.displayContext = info.panelDisplay || '';
+			info.displayContext = parts.join(' • ');
 
 			return info;
 		}
@@ -1133,11 +1170,21 @@
 				var $panel = $container.find('.page-search__panel');
 				var $input = $container.find('.page-search__input');
 				var $results = $container.find('.page-search__results');
-				var highlightClass = 'search-highlight-target';
-				var highlightTimeout = null;
-				var $lastHighlight = $();
-				var highlightPalette = computeHighlightPalette();
-				var highlightDuration = 3200;
+				var resultsId = containerId + '-results';
+				$container.removeAttr('aria-labelledby').attr('aria-label', 'Recherche');
+				$results.attr({ id: resultsId, 'aria-label': 'Résultats' }).removeAttr('aria-live');
+				$input.attr({ role: 'combobox', 'aria-controls': resultsId, 'aria-expanded': 'false', 'aria-autocomplete': 'list' });
+				$('<button type="button" class="page-search__close" data-search-close aria-label="Fermer">×</button>').insertAfter($input);
+				var $status = $('<div class="page-search__status" role="status"></div>').insertAfter($results);
+				var preview = new Image();
+				preview.className = 'page-search__preview';
+				preview.alt = '';
+				preview.referrerPolicy = 'no-referrer';
+				preview.hidden = true;
+				preview.onload = function() { preview.hidden = false; };
+				$panel.after(preview);
+				var previewTimer;
+				var previewItem;
 				var currentMatches = [];
 				var activeIndex = -1;
 
@@ -1150,6 +1197,7 @@
 				function buildIndex() {
 					var list = [];
 					var seen = {};
+					var titles = new Map();
 					var $scope = $('#main');
 
 					if ($scope.length === 0)
@@ -1195,50 +1243,81 @@
 						}
 					});
 
-					var displayContext = contextInfo.displayContext || contextInfo.panelDisplay || contextInfo.panelTitle || contextInfo.groupTitle || '';
-
-					list.push({
+					var item = {
 						text: text,
 						href: href,
-						panelId: contextInfo.panelId,
-						panelTitle: contextInfo.panelTitle,
-						groupTitle: contextInfo.groupTitle,
-						listTitles: contextInfo.listTitles,
-						displayContext: displayContext,
+						subject: contextInfo.panelTitle,
+						folder: contextInfo.groupTitle,
 						normalized: normalizedText,
-						contextNormalized: contextNormalized,
 						combinedNormalized: combinedNormalized,
 						searchTokens: searchTokens,
 						element: this
+					};
+					list.push(item);
+					if (!titles.has(normalizedText)) titles.set(normalizedText, []);
+					titles.get(normalizedText).push(item);
 					});
+
+					titles.forEach(function(group) {
+						if (group.length < 2) return;
+						var sameSubject = group.every(function(item) { return item.subject === group[0].subject; });
+						group.forEach(function(item) {
+							var detail = sameSubject ? item.folder.split(' · ').pop() : item.subject;
+							if (detail) item.text += ' · ' + (detail === 'Résumés' ? 'Résumé' : detail);
+						});
 					});
 
 					return list;
 				}
 
-				function applyHighlightStyles($element) {
-					if (!$element || !$element.length)
-						return;
-
-					if (highlightPalette && highlightPalette.background)
-						$element.css('--search-highlight-color', highlightPalette.background);
-
-					if (highlightPalette && highlightPalette.outline)
-						$element.css('--search-highlight-outline', highlightPalette.outline);
+				function hidePreview() {
+					clearTimeout(previewTimer);
+					previewItem = null;
+					preview.hidden = true;
+					preview.removeAttribute('src');
 				}
 
-				function clearHighlightStyles($element) {
-					if (!$element || !$element.length)
-						return;
-
-					$element.css('--search-highlight-color', '');
-					$element.css('--search-highlight-outline', '');
+				function showPreview(pointer) {
+					var item = items[currentMatches[activeIndex]];
+					if (!item || !window.matchMedia('(min-width: 54rem)').matches) return;
+					if (pointer && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+						var bounds = $results[0].getBoundingClientRect();
+						var x = pointer.clientX + 22;
+						var y = pointer.clientY - 16;
+						// Keep the close button clear when pointing at the right half of a row.
+						var top = x > window.innerWidth / 2 + 40 ? bounds.top + 4 : 12;
+						if (y < 250) x += Math.max(0, window.innerWidth / 2 - pointer.clientX) * .8;
+						preview.style.transform = 'translate(min(' + x + 'px, 100vw - 100% - 12px), max(' + top + 'px, ' + y + 'px - 100%))';
+					} else {
+						preview.style.removeProperty('transform');
+					}
+					if (previewItem === item) return;
+					var switching = !!previewItem;
+					hidePreview();
+					previewItem = item;
+					var match = item.href && item.href.match(/^https:\/\/(?:drive|docs)\.google\.com\/(?:[^?]*\/d\/|open\?id=)([\w-]+)/);
+					var id = item.driveId || (match && match[1]);
+					if (!id) return;
+					var delay = switching ? 45 : 120;
+					if (pointer) delay = switching ? 15 : 50;
+					previewTimer = setTimeout(function() {
+						preview.src = 'https://drive.google.com/thumbnail?sz=w480&id=' + encodeURIComponent(id);
+					}, delay);
 				}
 
-				function showIdleMessage() {
+				function openResult(item) {
+					closeModal();
+					if (item.element) item.element.click();
+					else readFile(item.driveId, item.text);
+				}
+
+				function clearResults(message) {
+					hidePreview();
 					currentMatches = [];
 					setActiveResult(-1);
 					$results.empty();
+					$input.attr('aria-expanded', 'false');
+					$status.text(message);
 				}
 
 			function performSearch(rawQuery) {
@@ -1247,7 +1326,7 @@
 				var query = (rawQuery || '').trim();
 
 				if (!query) {
-					showIdleMessage();
+					clearResults('');
 					return;
 				}
 
@@ -1330,7 +1409,7 @@
 						if (!hadDirectMatch && primaryIndex < 2000)
 							primaryIndex += 400;
 
-						var score = primaryIndex + (item.text.length / 300) + fuzzyPenalty;
+						var score = primaryIndex + (item.normalized.length / 300) + fuzzyPenalty;
 
 						matches.push({
 							itemIndex: i,
@@ -1345,7 +1424,7 @@
 					});
 
 					if (matches.length === 0) {
-						showIdleMessage();
+						clearResults('Aucun résultat');
 						return;
 					}
 
@@ -1356,40 +1435,38 @@
 					for (var n = 0; n < limit; n++) {
 						var matchIndex = matches[n].itemIndex;
 						var matchItem = items[matchIndex];
-						var textHtml = highlightWordwise(matchItem.text, normalizedTokens);
-						var contextHtml = '';
+						var label = matchItem.text;
+						var hit = matches[n].topic;
+						if (hit && hit.page > 1 && !matchItem.normalized.includes(normalizeTerm(query)))
+							label += ' · p. ' + hit.page;
 
-						if (matches[n].topic)
-							contextHtml = '<span class="page-search__context" title="' + escapeHtml(matches[n].topic.label) + '">p. ' + matches[n].topic.page + '</span>';
-						else if (matchItem.displayContext)
-							contextHtml = '<span class="page-search__context">' + escapeHtml(matchItem.displayContext) + '</span>';
-
-						frag += '<li class="page-search__result" role="option" data-match-index="' + matchIndex + '" data-result-pos="' + n + '">' +
-							'<button type="button" class="page-search__result-btn">' +
-								'<span class="page-search__label">' + textHtml + '</span>' + contextHtml +
-							'</button>' +
+						frag += '<li id="' + resultsId + '-' + n + '" class="page-search__result" role="option" aria-selected="false" data-result-pos="' + n + '">' +
+							'<span class="page-search__result-btn">' +
+								'<span class="page-search__label">' + escapeHtml(label) + '</span>' +
+							'</span>' +
 						'</li>';
 
 						currentMatches.push(matchIndex);
 					}
 
-					$results.html(frag);
-					$results.scrollTop(0);
-					if (currentMatches.length)
-						setActiveResult(0);
-					else
-						setActiveResult(-1);
+					$status.empty();
+					hidePreview();
+					$results.html(frag).scrollTop(0);
+					$input.attr('aria-expanded', 'true');
+					activeIndex = -1;
+					setActiveResult(0);
 				}
 
-				function setActiveResult(index) {
+				function setActiveResult(index, pointer) {
 					if (activeIndex === index)
 						return;
 
 					var $prev = $results.find('.page-search__result.is-active');
 					if ($prev.length)
-						$prev.removeClass('is-active');
+						$prev.removeClass('is-active').attr('aria-selected', 'false');
 
 					activeIndex = -1;
+					$input.removeAttr('aria-activedescendant');
 
 					if (index < 0 || index >= currentMatches.length)
 						return;
@@ -1399,9 +1476,10 @@
 					if (!$candidate.length)
 						return;
 
-					$candidate.addClass('is-active');
+					$candidate.addClass('is-active').attr('aria-selected', 'true');
+					$input.attr('aria-activedescendant', $candidate.attr('id'));
 					activeIndex = index;
-					ensureActiveVisible();
+					if (!pointer) ensureActiveVisible();
 				}
 
 				function ensureActiveVisible() {
@@ -1419,7 +1497,7 @@
 						return;
 
 					var activeTop = $active.get(0).offsetTop;
-					var activeBottom = activeTop + $active.outerHeight();
+					var activeBottom = activeTop + $active.outerHeight() + parseFloat($results.css('padding-bottom'));
 					var viewTop = container.scrollTop;
 					var viewBottom = viewTop + container.clientHeight;
 
@@ -1427,57 +1505,6 @@
 						container.scrollTop = activeTop;
 					else if (activeBottom > viewBottom)
 						container.scrollTop = activeBottom - container.clientHeight;
-				}
-
-				function focusResultTarget(item) {
-					if (!item)
-						return;
-
-					closeModal(false);
-					setActiveResult(-1);
-
-					if (item.driveId) {
-						window.location.assign('https://drive.google.com/file/d/' + encodeURIComponent(item.driveId) + '/view');
-						return;
-					}
-
-					var panelId = item.panelId;
-					var targetHash = panelId ? '#' + panelId : null;
-
-					var executeScroll = function() {
-						var $link = $(item.element);
-						var $target = $link.closest('li');
-
-						if ($target.length === 0)
-							$target = $link;
-
-						if (highlightTimeout)
-							window.clearTimeout(highlightTimeout);
-
-						if ($lastHighlight.length) {
-							clearHighlightStyles($lastHighlight);
-							$lastHighlight.removeClass(highlightClass);
-						}
-
-						applyHighlightStyles($target);
-						$target.addClass(highlightClass);
-						$lastHighlight = $target;
-
-						highlightTimeout = window.setTimeout(function() {
-							$target.removeClass(highlightClass);
-							clearHighlightStyles($target);
-							$lastHighlight = $();
-							highlightTimeout = null;
-						}, highlightDuration);
-
-						$link[0].focus({ preventScroll: true });
-						$link[0].scrollIntoView({ block: 'center' });
-					};
-
-					if (targetHash && window.location.hash !== targetHash) {
-						$window.one('hashchange', executeScroll);
-						window.location.hash = targetHash;
-					} else executeScroll();
 				}
 
 				function openModal() {
@@ -1520,7 +1547,7 @@
 					if (existingQuery.length)
 						performSearch(existingQuery);
 					else
-						showIdleMessage();
+						clearResults('');
 				}
 
 				function closeModal(restoreFocus) {
@@ -1530,7 +1557,7 @@
 					isOpen = false;
 					window.cancelAnimationFrame(searchFrame);
 					searchFrame = null;
-					setActiveResult(-1);
+					clearResults('');
 					$container.removeClass('is-visible');
 					$body.removeClass('is-search-open');
 
@@ -1626,72 +1653,35 @@
 						event.preventDefault();
 						var next = activeIndex >= 0 ? (activeIndex + 1) % currentMatches.length : 0;
 						setActiveResult(next);
+						showPreview();
 					}
 
 					else if ((key === 'ArrowUp' || keyCode === 38) && currentMatches.length) {
 						event.preventDefault();
 						var prev = activeIndex <= 0 ? currentMatches.length - 1 : activeIndex - 1;
 						setActiveResult(prev);
+						showPreview();
 					}
 
 					else if (key === 'Enter' || keyCode === 13) {
 						if (activeIndex >= 0 && currentMatches[activeIndex] != null) {
 							event.preventDefault();
-							focusResultTarget(items[currentMatches[activeIndex]]);
+							openResult(items[currentMatches[activeIndex]]);
 						}
 					}
 				});
 
-				$results.on('keydown' + namespace, '.page-search__result-btn', function(event) {
-					var key = event.key || event.originalEvent && event.originalEvent.key;
-					var keyCode = event.keyCode;
-					var $buttons = $results.find('.page-search__result-btn');
-					var index = $buttons.index(this);
-
-					if (index !== -1)
-						setActiveResult(index);
-
-					if (key === 'ArrowDown' || keyCode === 40) {
-						event.preventDefault();
-						var $next = $buttons.eq((index + 1) % $buttons.length);
-						$next.trigger('focus');
-					}
-
-					else if (key === 'ArrowUp' || keyCode === 38) {
-						event.preventDefault();
-
-						if (index === 0)
-							$input.trigger('focus');
-
-						else
-							$buttons.eq(index - 1).trigger('focus');
-					}
+				$results.on('pointermove' + namespace, '.page-search__result', function(event) {
+					if (event.originalEvent.pointerType === 'touch') return;
+					setActiveResult(Number(this.dataset.resultPos), true);
+					showPreview(event);
+				}).on('pointerleave' + namespace, hidePreview);
+				$results.on('scroll' + namespace, function() {
+					if (preview.style.transform) hidePreview();
 				});
 
-				$results.on('click' + namespace, '.page-search__result-btn', function(event) {
-					event.preventDefault();
-
-					var $item = $(this).closest('.page-search__result');
-					var matchIndex = parseInt($item.attr('data-match-index'), 10);
-					var pos = parseInt($item.attr('data-result-pos'), 10);
-
-					if (!isNaN(pos))
-						setActiveResult(pos);
-
-					if (isNaN(matchIndex))
-						return;
-
-					var targetItem = items[matchIndex];
-
-					focusResultTarget(targetItem);
-				});
-
-				$results.on('focus' + namespace, '.page-search__result-btn', function() {
-					var $item = $(this).closest('.page-search__result');
-					var pos = parseInt($item.attr('data-result-pos'), 10);
-
-					if (!isNaN(pos))
-						setActiveResult(pos);
+				$results.on('click' + namespace, '.page-search__result', function() {
+					openResult(items[currentMatches[this.dataset.resultPos]]);
 				});
 
 				$(document).on('keydown' + shortcutNamespace, function(event) {
@@ -1713,7 +1703,6 @@
 					}
 				});
 
-				showIdleMessage();
 			});
 
 		})();
